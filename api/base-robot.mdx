@@ -1,0 +1,90 @@
+---
+title: 'BaseRobot class overview — FLL Robot Code Template'
+description: 'Reference for the BaseRobot class: constructor behaviour, key attributes, default speed constants, and links to drive, attachment, and wait method groups.'
+---
+
+The `BaseRobot` class is the core of the FLL Robot Code Template. It wraps a Pybricks-powered LEGO Spike Prime robot and provides high-level methods for driving, turning, controlling attachment motors, detecting colors, and handling user input — all from a single object you instantiate at the start of each mission file.
+
+## Class description
+
+`BaseRobot` abstracts common drive base operations such as driving, turning, and manipulating attachments, as well as color detection and user input handling. It is designed to simplify mission programming and ensure consistent drive base behavior.
+
+Key features:
+
+- Initializes motors, sensors, and color profiles for reliable operation.
+- Provides high-level movement commands (drive, turn, curve, arc) with support for speed, acceleration, and gyro control.
+- Includes methods for precise control of left and right attachment motors by degrees, time, or until stalled.
+- Supports color detection with custom HSV profiles for robust field color recognition.
+- Offers utility methods for waiting (delays, button presses) to synchronize drive base actions with user input or field events.
+- Allows easy mapping between custom color profiles and Pybricks default colors for hub light feedback.
+
+**Version:** `1.0 09/11/2024`
+
+## Constructor
+
+```python
+br = BaseRobot()
+```
+
+`BaseRobot.__init__()` takes no arguments. When you call it, it performs the following setup in order:
+
+1. Instantiates `PrimeHub` and prints the firmware version and battery voltage.
+2. Creates `leftDriveMotor` (Port E) and `rightDriveMotor` (Port F).
+3. Creates `DriveBase` with a tire diameter of 56 mm and axle track of 103 mm, then applies default speed and acceleration settings.
+4. Creates `leftAttachmentMotor` (Port C) and `rightAttachmentMotor` (Port D), both with acceleration limits of 20 000 deg/s².
+5. Creates `leftColorSensor` (Port A) and `rightColorSensor` (Port B).
+6. Calibrates ten custom HSV color profiles (`SENSOR_WHITE`, `SENSOR_RED`, `SENSOR_YELLOW`, `SENSOR_GREEN`, `SENSOR_BLUE`, `SENSOR_MAGENTA`, `SENSOR_ORANGE`, `SENSOR_DARKGRAY`, `SENSOR_NONE`, `SENSOR_LIME`) and registers them with both color sensors.
+7. Builds `myColor2DefaultColorDict` to translate custom sensor colors into standard Pybricks `Color` values for hub light feedback.
+
+**Example:**
+
+```python
+from BaseRobot import *
+
+br = BaseRobot()
+br.driveForDistance(distance=200, speedPct=80)
+br.moveLeftAttachmentMotorForDegrees(degrees=90)
+```
+
+## Attributes
+
+| Attribute | Type | Description |
+|---|---|---|
+| `hub` | `PrimeHub` | The main hub object for drive base control. |
+| `leftDriveMotor` | `Motor` | Motor controlling the left drive wheel (Port E). |
+| `rightDriveMotor` | `Motor` | Motor controlling the right drive wheel (Port F). |
+| `driveBase` | `DriveBase` | Coordinated drive base for straight, turn, arc, and curve movements. |
+| `leftAttachmentMotor` | `Motor` | Motor for the left attachment (Port C). |
+| `rightAttachmentMotor` | `Motor` | Motor for the right attachment (Port D). |
+| `leftColorSensor` | `ColorSensor` | Color sensor on the left side (Port A). |
+| `rightColorSensor` | `ColorSensor` | Color sensor on the right side (Port B). |
+| `sensorColors` | `list[Color]` | List of custom HSV color profiles registered with both color sensors. |
+| `myColor2DefaultColorDict` | `dict[Color, Color]` | Maps each custom sensor color to its nearest Pybricks default `Color` for hub light display. |
+
+## Default constants
+
+These module-level constants define the percentage-based defaults used throughout the API. All percentage values are rescaled internally to the appropriate physical units (mm/s, deg/s, etc.) before being passed to Pybricks.
+
+| Constant | Value | Used for |
+|---|---|---|
+| `DEFAULT_MED_MOT_SPEED_PCT` | `90` | Attachment motor speed |
+| `DEFAULT_MED_MOT_ACCEL_PCT` | `80` | Attachment motor acceleration |
+| `DEFAULT_BIG_MOT_SPEED_PCT` | `80` | Drive motor straight speed |
+| `DEFAULT_BIG_MOT_ACCEL_PCT` | `7` | Drive motor straight acceleration |
+| `DEFAULT_TURN_SPEED_PCT` | `45` | Drive base turn rate |
+| `DEFAULT_TURN_ACCEL_PCT` | `45` | Drive base turn acceleration |
+| `DEFAULT_STALL_PCT` | `50` | Stall torque threshold for attachment motors |
+
+## Method groups
+
+<CardGroup cols={3}>
+  <Card title="Drive methods" icon="car" href="/api/drive-methods">
+    `driveForDistance`, `driveForMillis`, `turnInPlace`, `curve`, and `driveArcDist`.
+  </Card>
+  <Card title="Attachment methods" icon="wrench" href="/api/attachment-methods">
+    Six methods for controlling left and right attachment motors by degrees, time, or stall.
+  </Card>
+  <Card title="Wait methods" icon="clock" href="/api/wait-methods">
+    `waitForMillis`, `waitForForwardButton`, and `waitForBackButton`.
+  </Card>
+</CardGroup>

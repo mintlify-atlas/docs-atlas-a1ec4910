@@ -1,80 +1,160 @@
 ---
-title: "Quickstart"
-description: "Start building awesome documentation in minutes"
+title: "Quickstart: set up and run your first FLL mission"
+description: "Install the template, configure your hardware ports and robot name, write a mission run, and deploy to your LEGO Spike Prime hub over Bluetooth."
 ---
 
-## Get started in three steps
+This guide walks you through everything you need to go from a fresh clone to a program running on your LEGO Spike Prime hub. You'll configure the hardware ports for your robot, write a simple mission run using the `runTemplate.py` pattern, and deploy it wirelessly using the built-in VS Code task.
 
-Get your documentation site running locally and make your first customization.
+## Prerequisites
 
-### Step 1: Set up your local environment
+Before you start, make sure you have the following:
 
-<AccordionGroup>
-  <Accordion icon="copy" title="Clone your docs locally">
-    During the onboarding process, you created a GitHub repository with your docs content if you didn't already have one. You can find a link to this repository in your [dashboard](https://dashboard.mintlify.com).
-    
-    To clone the repository locally so that you can make and preview changes to your docs, follow the [Cloning a repository](https://docs.github.com/en/repositories/creating-and-managing-repositories/cloning-a-repository) guide in the GitHub docs.
-  </Accordion>
-  <Accordion icon="rectangle-terminal" title="Start the preview server">
-    1. Install the Mintlify CLI: `npm i -g mint`
-    2. Navigate to your docs directory and run: `mint dev`
-    3. Open `http://localhost:3000` to see your docs live!
-    
-    <Tip>Your preview updates automatically as you edit files.</Tip>
-  </Accordion>
-</AccordionGroup>
-
-### Step 2: Deploy your changes
-
-<AccordionGroup>
-  <Accordion icon="github" title="Install our GitHub app">
-    Install the Mintlify GitHub app from your [dashboard](https://dashboard.mintlify.com/settings/organization/github-app).
-    
-    Our GitHub app automatically deploys your changes to your docs site, so you don't need to manage deployments yourself.
-</Accordion>
-<Accordion icon="palette" title="Update your site name and colors">
-    For a first change, let's update the name and colors of your docs site.
-
-    1. Open `docs.json` in your editor.
-    2. Change the `"name"` field to your project name.
-    3. Update the `"colors"` to match your brand.
-    4. Save and see your changes instantly at `http://localhost:3000`.
-
-    <Tip>Try changing the primary color to see an immediate difference!</Tip>
-  </Accordion>
-</AccordionGroup>
-
-### Step 3: Go live
-
-<Accordion icon="rocket" title="Publish your docs">
-  1. Commit and push your changes.
-  2. Your docs will update and be live in moments!
-</Accordion>
-
-## Next steps
-
-Now that you have your docs running, explore these key features:
-
-<CardGroup cols={2}>
-
-<Card title="Write Content" icon="pen-to-square" href="/essentials/markdown">
-  Learn MDX syntax and start writing your documentation.
-</Card>
-
-<Card title="Customize style" icon="palette" href="/essentials/settings">
-  Make your docs match your brand perfectly.
-</Card>
-
-<Card title="Add code examples" icon="square-code" href="/essentials/code">
-  Include syntax-highlighted code blocks.
-</Card>
-
-<Card title="API documentation" icon="code" href="/api-reference/introduction">
-  Auto-generate API docs from OpenAPI specs.
-</Card>
-
-</CardGroup>
+- **Python 3.10+** installed on your computer
+- **Visual Studio Code** with the Python extension
+- **A LEGO Spike Prime hub** with Pybricks firmware installed
+- Bluetooth enabled on your computer
 
 <Note>
-  **Need help?** See our [full documentation](https://mintlify.com/docs) or join our [community](https://mintlify.com/community).
+  Your hub must be running Pybricks firmware before you can deploy code from this template. Visit [pybricks.com](https://pybricks.com) to install the firmware if you haven't already.
+</Note>
+
+## Setup steps
+
+<Steps>
+  <Step title="Clone or download the template">
+    Clone the repository from GitHub:
+
+    ```bash
+    git clone https://github.com/mauverobotics/RobotCodeTemplate26-27.git
+    cd RobotCodeTemplate26-27
+    ```
+
+    If you don't use git, download the ZIP from the repository page and extract it to your working folder.
+  </Step>
+
+  <Step title="Create a virtual environment">
+    Create a Python virtual environment inside the project folder. This isolates the project's dependencies from your system Python.
+
+    ```bash
+    python -m venv .venv
+    ```
+
+    Activate it:
+
+    ```bash
+    # macOS / Linux
+    source .venv/bin/activate
+
+    # Windows
+    .venv\Scripts\activate
+    ```
+  </Step>
+
+  <Step title="Install dependencies">
+    The template requires two packages, both pinned to known-good versions:
+
+    ```bash
+    pip install -r requirements.txt
+    ```
+
+    `requirements.txt` installs:
+
+    ```
+    pybricks==3.6.1
+    pybricksdev==2.0.0
+    ```
+
+    `pybricks` provides the type stubs and library used in your code. `pybricksdev` is the command-line tool that sends programs to the hub over Bluetooth.
+  </Step>
+
+  <Step title="Set your robot name in VS Code settings">
+    Open `.vscode/settings.json` (create it if it doesn't exist) and set the `fllRobotName` field to match the Bluetooth name of your hub:
+
+    ```json
+    {
+      "fllRobotName": "RobotAlpha"
+    }
+    ```
+
+    The VS Code deploy tasks read this value to know which hub to connect to. The default name in the template is `"RobotAlpha"` — change it to whatever name your hub broadcasts.
+  </Step>
+
+  <Step title="Configure hardware ports in utils.py">
+    Open `utils.py` and update the port assignments to match how your motors and sensors are physically plugged into the hub:
+
+    ```python
+    # Hub, Motors, and Sensors
+    HUB = PrimeHub()
+
+    LEFT_DRIVE_MOTOR = Motor(Port.E)
+    RIGHT_DRIVE_MOTOR = Motor(Port.F)
+
+    LEFT_ATTACHMENT_MOTOR = Motor(Port.C)
+    RIGHT_ATTACHMENT_MOTOR = Motor(Port.D)
+
+    LEFT_COLOR_SENSOR = ColorSensor(Port.A)
+    RIGHT_COLOR_SENSOR = ColorSensor(Port.B)
+    ```
+
+    Also confirm your tire size. The default is `56` mm (small wheels). Change to `88` if you're using large wheels — this affects the maximum speed that `BaseRobot` allows:
+
+    ```python
+    TIRE_DIAMETER: int = 56  # mm — change to 88 for large wheels
+    AXLE_TRACK: int = 103    # distance between the wheels, mm
+    ```
+  </Step>
+
+  <Step title="Write a mission run">
+    Copy `runTemplate.py` and rename it for your mission (for example, `run01.py`). Add your mission steps inside the `run(br)` function:
+
+    ```python
+    from BaseRobot import *
+
+    def run(br: BaseRobot):
+        # Drive forward 300mm at 70% speed
+        br.driveForDistance(distance=300, speedPct=70)
+        # Turn 90 degrees to the right
+        br.turnInPlace(angle=90)
+        # Lower the left attachment 270 degrees
+        br.moveLeftAttachmentMotorForDegrees(degrees=270)
+
+    if __name__ == "__main__":
+        br = BaseRobot()
+        run(br)
+    ```
+
+    Keep all mission code inside the `run(br)` function. The `if __name__ == "__main__"` block at the bottom lets you run this file directly for testing without touching `masterProgram.py`.
+  </Step>
+
+  <Step title="Register your run in masterProgram.py">
+    Open `masterProgram.py` and import your run file, then add it to the `runs` list with a display number:
+
+    ```python
+    import runTemplate
+    import run01
+
+    br: BaseRobot = BaseRobot()
+
+    runs = [runTemplate, run01]
+    runNames = [10, 1]
+    ```
+
+    `runNames` controls what number appears on the hub's display for each run. Use the LEFT/RIGHT buttons to cycle through runs and CENTER to execute the selected one.
+  </Step>
+
+  <Step title="Deploy to your hub">
+    Turn on your Spike Prime hub. In VS Code, open the Command Palette (`Ctrl+Shift+P` / `Cmd+Shift+P`), select **Tasks: Run Task**, and choose:
+
+    **Run master_program.py on my robot**
+
+    VS Code connects to your hub over Bluetooth using the name you set in `fllRobotName`, uploads `masterProgram.py`, and starts it. Watch the terminal for the connection status and any print output from the hub.
+
+    <Tip>
+      To test a single run file without the full master program loop, use the **Run on my robot** task instead — it uploads whichever file is currently open in the editor.
+    </Tip>
+  </Step>
+</Steps>
+
+<Note>
+  If the deploy task can't connect, confirm that Pybricks firmware is installed on the hub and that the hub's Bluetooth name matches the `fllRobotName` value in your VS Code settings. You can verify the hub name from the Pybricks app or by checking the hub's Bluetooth advertising name on your computer.
 </Note>

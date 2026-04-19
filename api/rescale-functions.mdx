@@ -1,0 +1,211 @@
+---
+title: "Rescale functions: percentages to physical motor units"
+description: "Reference for the utility functions that map 1–100% inputs to safe, hardware-accurate values for drivebase speed, acceleration, and attachment torque."
+---
+
+The rescale functions in `utils.py` form the translation layer between the percentage-based API that mission programmers use and the physical units that Pybricks requires internally. Every `BaseRobot` method that accepts a `speedPct` or `accelPct` argument calls one of these functions before passing a value to the motor or drivebase. This design means you never need to know whether your drive motors run at 488 mm/sec or 768 mm/sec at full speed — you just pass `100` and the right value is used automatically. It also silently clamps out-of-range inputs so it is harder to accidentally command a speed or torque that could damage the robot or cause a crash on the field.
+
+## Core function
+
+All rescale functions delegate to a single linear-mapping primitive.
+
+### `Rescale`
+
+```python
+def Rescale(
+    val: int, in_min: int, in_max: int, out_min: int, out_max: int
+) -> int:
+    neg: int = int(val / abs(val))  # will either be 1 or -1
+    val = abs(val)
+    if in_max == in_min:
+        return 0
+    if val < in_min:
+        val = in_min
+    if val > in_max:
+        val = in_max
+    retVal: float = out_min + (val - in_min) * (out_max - out_min) / (
+        in_max - in_min
+    )
+    if retVal > out_max:
+        retVal = out_max
+    if retVal < out_min:
+        retVal = out_min
+    return int(retVal) * neg
+```
+
+<ParamField path="val" type="int" required>
+  The input value to map. Negative values are supported — the sign is preserved in the return value.
+</ParamField>
+
+<ParamField path="in_min" type="int" required>
+  Lower bound of the input range. Values below this are clamped to `in_min`.
+</ParamField>
+
+<ParamField path="in_max" type="int" required>
+  Upper bound of the input range. Values above this are clamped to `in_max`.
+</ParamField>
+
+<ParamField path="out_min" type="int" required>
+  Lower bound of the output range.
+</ParamField>
+
+<ParamField path="out_max" type="int" required>
+  Upper bound of the output range.
+</ParamField>
+
+**Returns** `int` — the linearly mapped value, clamped to `[out_min, out_max]`, with the original sign of `val` applied.
+
+## Drivebase speed and acceleration
+
+These four functions cover the straight-driving and turning parameters passed to `DriveBase.settings()`.
+
+### `RescaleStraightSpeed`
+
+Maps a speed percentage to a straight-line drive speed in mm/sec.
+
+```python
+def RescaleStraightSpeed(speedPct) -> int:
+    return Rescale(speedPct, 1, 100, DB_MIN_SPEED_MMSEC, DB_MAX_SPEED_MMSEC)
+```
+
+<ParamField path="speedPct" type="int" required>
+  Drive speed as a percentage (1–100). Values outside this range are clamped.
+</ParamField>
+
+### `RescaleStraightAccel`
+
+Maps an acceleration percentage to a straight-line acceleration in mm/sec².
+
+```python
+def RescaleStraightAccel(accelPct) -> int:
+    return Rescale(accelPct, 1, 100, DB_MIN_ACCEL_MMSEC2, DB_MAX_ACCEL_MMSEC2)
+```
+
+<ParamField path="accelPct" type="int" required>
+  Straight acceleration as a percentage (1–100).
+</ParamField>
+
+### `RescaleTurnSpeed`
+
+Maps a turn speed percentage to a rotation rate in deg/sec.
+
+```python
+def RescaleTurnSpeed(turnSpeedPct) -> int:
+    return Rescale(turnSpeedPct, 1, 100, DB_MIN_TURN_RATE_DEGSEC, DB_MAX_TURN_RATE_DEGSEC)
+```
+
+<ParamField path="turnSpeedPct" type="int" required>
+  Turn speed as a percentage (1–100).
+</ParamField>
+
+### `RescaleTurnAccel`
+
+Maps a turn acceleration percentage to a rotational acceleration in deg/sec².
+
+```python
+def RescaleTurnAccel(turnAccelPct) -> int:
+    return Rescale(turnAccelPct, 1, 100, DB_MIN_TURN_ACCEL_DEGSEC2, DB_MAX_TURN_ACCEL_DEGSEC2)
+```
+
+<ParamField path="turnAccelPct" type="int" required>
+  Turn acceleration as a percentage (1–100).
+</ParamField>
+
+## Attachment motor
+
+These three functions cover the medium motors used for attachments.
+
+### `RescaleMedMotSpeed`
+
+Maps a speed percentage to an attachment motor speed in deg/sec.
+
+```python
+def RescaleMedMotSpeed(medMotSpeedPct) -> int:
+    return Rescale(medMotSpeedPct, 1, 100, MED_MOT_MIN_SPEED_DEGSEC, MED_MOT_MAX_SPEED_DEGSEC)
+```
+
+<ParamField path="medMotSpeedPct" type="int" required>
+  Attachment motor speed as a percentage (1–100). Negative values run the motor in reverse.
+</ParamField>
+
+### `RescaleMedMotTorque`
+
+Maps a torque percentage to a torque limit in milli-newton-meters (mNm). Used for stall detection thresholds.
+
+```python
+def RescaleMedMotTorque(medMotTorquePct) -> int:
+    return Rescale(medMotTorquePct, 1, 100, MED_MOT_MIN_TORQUE, MED_MOT_MAX_TORQUE)
+```
+
+<ParamField path="medMotTorquePct" type="int" required>
+  Torque as a percentage (1–100).
+</ParamField>
+
+### `RescaleMedMotDutyLimit`
+
+Maps a duty cycle limit percentage to a raw duty value (5–195). Used to cap attachment motor power.
+
+```python
+def RescaleMedMotDutyLimit(medMotDutyLimitPct) -> int:
+    return Rescale(medMotDutyLimitPct, 1, 100, 5, 195)
+```
+
+<ParamField path="medMotDutyLimitPct" type="int" required>
+  Duty cycle limit as a percentage (1–100).
+</ParamField>
+
+## Other functions
+
+### `RescaleDbTorque`
+
+Maps a torque percentage to a drivebase torque limit in mNm.
+
+```python
+def RescaleDbTorque(dbTorquePct) -> int:
+    return Rescale(dbTorquePct, 1, 100, DB_ABS_MIN_TORQUE_MNM, DB_ABS_MAX_TORQUE_MNM)
+```
+
+<ParamField path="dbTorquePct" type="int" required>
+  Drivebase torque as a percentage (1–100).
+</ParamField>
+
+### `RescaleBatteryVoltage`
+
+Maps a raw battery voltage in millivolts to a 0–100% charge level. Used at startup to print the battery state.
+
+```python
+def RescaleBatteryVoltage(volts) -> int:
+    return Rescale(volts, 7000, 8000, 0, 100)
+```
+
+<ParamField path="volts" type="int" required>
+  Battery voltage in millivolts, as returned by `hub.battery.voltage()`. Values below 7000 mV map to 0%; values above 8000 mV map to 100%.
+</ParamField>
+
+### `RescaleConvertFarToCel`
+
+Converts a Fahrenheit temperature to Celsius. Input range 0–212 °F maps to -18–100 °C.
+
+```python
+def RescaleConvertFarToCel(DegF) -> int:
+    return Rescale(DegF, 0, 212, -18, 100)
+```
+
+<ParamField path="DegF" type="int" required>
+  Temperature in degrees Fahrenheit.
+</ParamField>
+
+## Input/output range summary
+
+| Function | Input | Input range | Output | Output range |
+|---|---|---|---|---|
+| `RescaleStraightSpeed` | speed % | 1–100 | mm/sec | 30–488 (56 mm tires) / 30–768 (88 mm) |
+| `RescaleStraightAccel` | accel % | 1–100 | mm/sec² | 5–9775 |
+| `RescaleTurnSpeed` | turn speed % | 1–100 | deg/sec | 20–180 |
+| `RescaleTurnAccel` | turn accel % | 1–100 | deg/sec² | 10–360 |
+| `RescaleMedMotSpeed` | speed % | 1–100 | deg/sec | 100–1000 |
+| `RescaleMedMotTorque` | torque % | 1–100 | mNm | 50–195 |
+| `RescaleMedMotDutyLimit` | duty % | 1–100 | duty units | 5–195 |
+| `RescaleDbTorque` | torque % | 1–100 | mNm | 20–700 |
+| `RescaleBatteryVoltage` | millivolts | 7000–8000 | charge % | 0–100 |
+| `RescaleConvertFarToCel` | °F | 0–212 | °C | -18–100 |

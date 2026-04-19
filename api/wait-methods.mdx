@@ -1,0 +1,85 @@
+---
+title: 'Wait methods — BaseRobot timing and input reference'
+description: 'Reference for the three BaseRobot wait methods and the waiting parameter: pause by time, wait for LEFT button, or wait for RIGHT button press.'
+---
+
+`BaseRobot` includes three utility methods that pause program execution until a time has elapsed or a button is pressed. These methods are typically used to synchronise drive base actions with user confirmation at the start of a mission run, or to introduce a deliberate delay between movements. This page also explains the `waiting` parameter that appears across the drive and attachment method groups.
+
+## The `waiting` parameter
+
+Many drive and attachment methods accept an optional `waiting` parameter of type `bool`.
+
+- **`waiting=True`** (default): The method blocks — execution stays on that line until the movement or motor action finishes. The next line of code runs only after the action is complete.
+- **`waiting=False`**: The method returns immediately after starting the movement. The robot continues the action in the background while the program moves to the next instruction.
+
+Use `waiting=False` to run two actions concurrently, for example starting an attachment motor and a drive movement at the same time:
+
+```python
+br.moveLeftAttachmentMotorForDegrees(degrees=180, waiting=False)  # start attachment
+br.driveForDistance(distance=200)                                  # drive while attachment runs
+```
+
+---
+
+## `waitForMillis`
+
+Pause program execution for a specified number of milliseconds before continuing.
+
+**Snippet:** `wfm`
+
+```python
+br.waitForMillis(1000)  # wait for 1 second
+br.waitForMillis(500)   # wait for half a second
+```
+
+<ParamField path="millis" type="integer" required>
+  Number of milliseconds to wait. Must be a positive integer. For reference, `1000` milliseconds equals 1 second.
+</ParamField>
+
+---
+
+## `waitForForwardButton`
+
+Pause program execution until the forward (LEFT) button on the hub is pressed.
+
+**Snippet:** `wfb`
+
+```python
+br.waitForForwardButton()  # wait for button press to continue
+```
+
+The method loops every 10 ms checking whether `Button.LEFT` is in the set of currently pressed buttons. As soon as it is, execution continues. No arguments are required.
+
+This method is typically used at the start of a mission to let the driver position the robot and then confirm readiness before the autonomous sequence begins.
+
+---
+
+## `waitForBackButton`
+
+Pause program execution until the back (RIGHT) button on the hub is pressed.
+
+**Snippet:** `wbb`
+
+```python
+br.waitForBackButton()  # wait for button press to continue
+```
+
+The method loops every 10 ms checking whether `Button.RIGHT` is in the set of currently pressed buttons. As soon as it is, execution continues. No arguments are required.
+
+This method serves the same purpose as `waitForForwardButton` — use whichever physical button is more convenient for your launch setup.
+
+---
+
+## Typical mission start pattern
+
+A common pattern is to call one of the button-wait methods before any movement so the robot stays still until the driver is ready:
+
+```python
+from BaseRobot import *
+
+br = BaseRobot()
+br.waitForForwardButton()        # hold here until LEFT button is pressed
+br.driveForDistance(distance=500, speedPct=80)
+br.turnInPlace(angle=90)
+br.moveLeftAttachmentMotorForDegrees(degrees=270)
+```

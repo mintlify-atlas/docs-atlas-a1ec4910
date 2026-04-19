@@ -1,0 +1,162 @@
+---
+title: "Configuration reference for hardware and VS Code"
+description: "Set port assignments, tire dimensions, motor speed defaults, and VS Code deploy settings to match your specific LEGO Spike Prime robot build."
+---
+
+This page covers all the configuration your team needs to touch before writing mission code: hardware port assignments and physical dimensions in `utils.py`, robot name and deploy tasks in VS Code, and the `runs` and `runNames` lists in `masterProgram.py` that control what runs appear on the hub. Each section includes the relevant code directly from the source files.
+
+## Hardware configuration in utils.py
+
+All robot hardware is initialized once at the top of `utils.py`. These constants are imported by `BaseRobot.py` via `from utils import *`, so any change here applies everywhere automatically.
+
+### Port assignments
+
+Update these six lines to match how your motors and sensors are physically connected to the hub:
+
+```python
+HUB = PrimeHub()
+
+LEFT_DRIVE_MOTOR = Motor(Port.E)
+RIGHT_DRIVE_MOTOR = Motor(Port.F)
+
+LEFT_ATTACHMENT_MOTOR = Motor(Port.C)
+RIGHT_ATTACHMENT_MOTOR = Motor(Port.D)
+
+LEFT_COLOR_SENSOR = ColorSensor(Port.A)
+RIGHT_COLOR_SENSOR = ColorSensor(Port.B)
+```
+
+The defaults use ports E and F for drive, C and D for attachments, and A and B for color sensors. Change each `Port.X` value to the port your cable is physically plugged into.
+
+### Tire diameter and axle track
+
+```python
+TIRE_DIAMETER: int = 56  # mm
+AXLE_TRACK: int = 103    # distance between the wheels, mm
+```
+
+`TIRE_DIAMETER` accepts either `56` (small LEGO wheels) or `88` (large LEGO wheels). `AXLE_TRACK` is the center-to-center distance between the two drive wheels in millimeters — measure this on your physical robot.
+
+<Warning>
+  Setting the wrong `TIRE_DIAMETER` causes distance calculations to be off by a significant factor. Measure twice: 56 mm wheels are approximately the size of a golf ball; 88 mm wheels are noticeably larger.
+</Warning>
+
+### Maximum speed auto-configuration
+
+The template automatically sets the drivebase maximum speed based on your `TIRE_DIAMETER`:
+
+```python
+if TIRE_DIAMETER == 56:
+    DB_MAX_SPEED_MMSEC: int = 488
+if TIRE_DIAMETER == 88:
+    DB_MAX_SPEED_MMSEC: int = 768
+```
+
+This means `speedPct=100` maps to 488 mm/sec on 56 mm wheels and 768 mm/sec on 88 mm wheels. You never need to change `DB_MAX_SPEED_MMSEC` directly — setting `TIRE_DIAMETER` is sufficient.
+
+### Default motor speed constants
+
+`BaseRobot.py` defines percentage defaults for all motor operations. These are the values used when you call a method without specifying `speedPct`:
+
+```python
+DEFAULT_MED_MOT_SPEED_PCT = 90  # normal attachment motor speed, % value
+DEFAULT_MED_MOT_ACCEL_PCT = 80
+DEFAULT_BIG_MOT_SPEED_PCT = 80  # normal wheels motor speed, % value
+DEFAULT_BIG_MOT_ACCEL_PCT = 7
+DEFAULT_TURN_SPEED_PCT = 45
+DEFAULT_TURN_ACCEL_PCT = 45
+DEFAULT_STALL_PCT = 50
+```
+
+You can override any of these per-call by passing the parameter explicitly — for example, `br.driveForDistance(distance=200, speedPct=60)` overrides `DEFAULT_BIG_MOT_SPEED_PCT` for that call only.
+
+## VS Code settings
+
+### fllRobotName
+
+The deploy tasks use a VS Code setting called `fllRobotName` to identify which hub to connect to over Bluetooth. Create or open `.vscode/settings.json` in your project and set it:
+
+```json
+{
+  "fllRobotName": "RobotAlpha"
+}
+```
+
+Change `"RobotAlpha"` to the Bluetooth name your hub broadcasts. If your team has multiple robots, each one should have a unique name set in its own workspace settings.
+
+### Available VS Code tasks
+
+The template includes four deploy tasks in `.vscode/tasks.json`:
+
+| Task | What it does |
+|---|---|
+| **Run on my robot** | Uploads the currently open file to the hub named in `fllRobotName` |
+| **Run master_program.py on my robot** | Always uploads `masterProgram.py` to the hub named in `fllRobotName` |
+| **Run on alt robot** | Uploads the currently open file; prompts you to pick a robot name at runtime |
+| **Run master_program.py on alt robot** | Uploads `masterProgram.py`; prompts you to pick a robot name at runtime |
+
+Run any task from **Terminal → Run Task** or the Command Palette (`Ctrl+Shift+P` → **Tasks: Run Task**). The "alt robot" tasks are useful when you need to deploy to a different hub without changing your settings file.
+
+<Tip>
+  During a competition, always use **Run master_program.py on my robot** so drivers get the full run selection loop on the hub display.
+</Tip>
+
+## masterProgram.py configuration
+
+### Registering runs
+
+The `runs` list contains your imported run modules in order. The `runNames` list contains the number that appears on the hub's display for each run. The two lists must have the same length and match index-for-index:
+
+```python
+import runTemplate
+import run01
+
+br: BaseRobot = BaseRobot()
+
+runs = [runTemplate, run01]
+runNames = [10, 1]
+runNumber = 0
+```
+
+In this example, the hub starts on run index 0, displays `10`, and invokes `runTemplate` when CENTER is pressed. Pressing RIGHT advances to index 1, which displays `1` and invokes `run01`.
+
+### Run selection loop
+
+The main loop runs continuously. It displays the current run number, watches for button presses to cycle between runs, and executes the selected run on CENTER:
+
+```python
+while True:
+    br.hub.display.number(runNames[runNumber])
+
+    if br.hub.buttons.pressed() == {Button.RIGHT}:
+        changeRun("RIGHT")
+    elif br.hub.buttons.pressed() == {Button.LEFT}:
+        changeRun()
+
+    if br.hub.buttons.pressed() == {Button.CENTER}:
+        br.driveBase.use_gyro(True)
+        br.driveBase.reset()
+        stopwatch.reset()
+        wait(500)
+        runs[runNumber]()
+        br.rightAttachmentMotor.stop()
+        br.leftAttachmentMotor.stop()
+        br.driveBase.stop()
+```
+
+After a run completes, `masterProgram.py` stops all motors and automatically advances to the next run — so your driver is already on the next mission without pressing anything.
+
+### Battery indicator
+
+The hub's status light shows battery level throughout the session:
+
+```python
+if (RescaleBatteryVoltage(br.hub.battery.voltage()) < 80):
+    br.hub.light.on(Color.GREEN)
+else:
+    br.hub.light.on(Color.RED)
+```
+
+<Info>
+  The light is GREEN when battery is below 80% of the usable range, and RED when above 80%. This is intentional — RED means the battery is full and GREEN means it's getting low. Keep an eye on it between runs.
+</Info>

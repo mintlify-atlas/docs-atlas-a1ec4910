@@ -1,0 +1,70 @@
+---
+title: "Introduction to the FLL Robot Code Template framework"
+description: "Learn how the Pybricks-based template saves your FLL team time by providing a proven, reusable framework for LEGO Spike Prime robot programming."
+---
+
+The FLL Robot Code Template is a Pybricks-based Python framework that gives FIRST LEGO League teams a structured, reusable foundation for programming LEGO Spike Prime robots. Rather than rewriting boilerplate every season, your team starts with a proven robot abstraction layer, a clear hardware configuration file, and a run management loop — letting you focus your time on the missions that win points.
+
+## The problem it solves
+
+Every FLL season, teams face the same setup work: wiring up motor and sensor port assignments, building a loop that lets drivers cycle through missions on the hub, calibrating color sensor thresholds, and tuning speed values to avoid wheel slip. When this code lives scattered across individual run files, it's fragile — a port change or tire swap breaks everything.
+
+This template centralizes that infrastructure once, so your team maintains it in one place and writes mission logic in isolated run files that stay clean and readable.
+
+## Three-file architecture
+
+The template splits robot code into three distinct layers:
+
+<CardGroup cols={3}>
+  <Card title="BaseRobot.py" icon="robot">
+    The reusable robot class. Provides all high-level driving, turning, attachment, and color sensing methods. Import it in every run file — never modify it season to season.
+  </Card>
+  <Card title="utils.py" icon="sliders">
+    Hardware configuration. Defines port assignments, tire diameter, axle track, and all physical constants. Change your hardware setup here once and every method picks it up automatically.
+  </Card>
+  <Card title="masterProgram.py" icon="list">
+    The run management loop. Runs continuously on the hub, displays the active run number, and lets drivers cycle through registered missions with the LEFT/RIGHT buttons before executing with CENTER.
+  </Card>
+</CardGroup>
+
+### Mission run pattern
+
+Each FLL mission lives in its own file based on `runTemplate.py`. The file defines a single `run(br)` function that receives the shared `BaseRobot` instance and contains your step-by-step mission code:
+
+```python
+from BaseRobot import *
+
+def run(br: BaseRobot):
+    br.driveForDistance(distance=200, speedPct=80)
+    br.turnInPlace(angle=90)
+    br.moveLeftAttachmentMotorForDegrees(degrees=270)
+
+if __name__ == "__main__":
+    br = BaseRobot()
+    run(br)
+```
+
+The `if __name__ == "__main__"` block lets you run the file directly during development, or call it from `masterProgram.py` during competition — the same code works both ways.
+
+## Key capabilities
+
+**Percentage-based API** — Every speed and acceleration parameter uses 1–100% values. The `Rescale` functions in `utils.py` map these to safe physical motor units automatically, so you never calculate raw deg/sec or mm/sec values manually.
+
+**Gyro-assisted driving** — All drive and turn methods call `driveBase.use_gyro(True)` by default. The hub's built-in gyroscope keeps the robot tracking straight and hitting precise headings without additional sensors.
+
+**Dual color sensors** — The template initializes both a left and right color sensor, each calibrated with custom HSV profiles tuned for FLL field colors under competition lighting. You configure which colors are detectable to reduce false positives.
+
+**Dual attachment motors** — Separate left and right attachment motor methods support control by degrees, by time (milliseconds), or by stall detection — useful for self-resetting mechanisms where counting exact degrees isn't reliable.
+
+**BLE deployment** — The included VS Code tasks use `pybricksdev` to send your program to the hub over Bluetooth, with no USB cable or SD card required.
+
+## Get started
+
+<CardGroup cols={2}>
+  <Card title="Quickstart" icon="rocket" href="/quickstart">
+    Install dependencies, configure your robot, write your first run, and deploy to the hub in under ten minutes.
+  </Card>
+  <Card title="Hardware setup" icon="wrench" href="/setup">
+    Configure port assignments, tire size, and VS Code settings for your specific robot build.
+  </Card>
+</CardGroup>

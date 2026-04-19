@@ -1,0 +1,217 @@
+---
+title: 'Drive methods — BaseRobot drive base API reference'
+description: 'Full parameter reference for the five BaseRobot drive methods: driveForDistance, driveForMillis, turnInPlace, curve, and driveArcDist with examples.'
+---
+
+The `BaseRobot` class provides five methods for moving the robot's drive base. Each method accepts percentage-based speed and acceleration arguments that are rescaled internally to physical units, so you never need to work with raw mm/s or deg/s² values. All methods support gyro-assisted driving by default and expose a `then` parameter to control motor behaviour at the end of a move.
+
+## The `then` parameter
+
+The `then` parameter appears in `driveForDistance`, `turnInPlace`, `curve`, and `driveArcDist`. It accepts a `Stop` enum value and controls what the drive motors do after completing a movement.
+
+| Value | Behaviour |
+|---|---|
+| `Stop.BRAKE` (default) | Passively resist small external forces. |
+| `Stop.HOLD` | Keep controlling the motor to hold it at the commanded angle. |
+| `Stop.COAST` | Allow the motor to coast freely until it stops. |
+| `Stop.NONE` | Do not control the motor at all. Use this when chaining drive commands. |
+
+---
+
+## `driveForDistance`
+
+Drive the drive base for a specified distance in millimetres.
+
+**Snippet:** `dfd`
+
+```python
+br.driveForDistance(distance=100, speedPct=80)                                      # drive 100 mm at 80% speed
+br.driveForDistance(distance=100, speedPct=80, then=Stop.BRAKE, waiting=True)
+```
+
+<ParamField path="distance" type="integer" required>
+  How far the drive base will move in millimetres. Positive numbers move it forward; negative numbers move it backward. Must not be `0`.
+</ParamField>
+
+<ParamField path="speedPct" type="integer" default="80">
+  Controls how fast the motors move. Range: `-100` to `100`, except `0`. Positive values drive forward; negative values drive backward.
+</ParamField>
+
+<ParamField path="then" type="Stop" default="Stop.BRAKE">
+  What the drive motors do after reaching the target distance. Accepts `Stop.BRAKE`, `Stop.HOLD`, `Stop.COAST`, or `Stop.NONE`.
+</ParamField>
+
+<ParamField path="gyro" type="boolean" default="true">
+  Use the gyro for straight-line correction. Set to `False` when wall-following or when you intentionally do not want gyro correction.
+</ParamField>
+
+<ParamField path="accelerationPct" type="integer" default="7">
+  How quickly the drive base accelerates. Range: `> 0`.
+</ParamField>
+
+<ParamField path="wallsquare" type="boolean" default="false">
+  If `True`, the drive base briefly reverses at low speed before driving forward. This takes the slack out of the motors and squares up the robot against a wall before the main movement begins.
+</ParamField>
+
+<ParamField path="waiting" type="boolean" default="true">
+  If `True`, execution blocks until this movement completes. If `False`, the next line of code runs immediately while the robot is still moving.
+</ParamField>
+
+---
+
+## `driveForMillis`
+
+Drive the drive base for a specified duration in milliseconds.
+
+**Snippet:** `dfm`
+
+```python
+br.driveForMillis(millis=1000)           # drive the drive base for one second
+br.driveForMillis(millis=5000, speedPct=50)
+```
+
+<ParamField path="millis" type="integer" required>
+  How many milliseconds the drive base will drive. Must be `> 0`. For example, `5000` is 5 seconds.
+</ParamField>
+
+<ParamField path="speedPct" type="integer" default="80">
+  Controls how fast the drive base moves. Range: `-100` to `100`, except `0`. Positive values drive forward; negative values drive backward.
+</ParamField>
+
+<ParamField path="gyro" type="boolean" default="true">
+  Use the gyro for straight-line correction. Set to `False` when wall-following.
+</ParamField>
+
+<ParamField path="accelerationPct" type="integer" default="7">
+  How quickly the drive base accelerates. Range: `> 0`.
+</ParamField>
+
+<Note>
+  `driveForMillis` does not accept a `then` or `waiting` parameter. It always brakes after the timer expires and always blocks until complete.
+</Note>
+
+---
+
+## `turnInPlace`
+
+Turn the drive base in place by a specified angle.
+
+**Snippet:** `tip`
+
+```python
+br.turnInPlace(90)               # turn 90 degrees right
+br.turnInPlace(-45)              # turn 45 degrees left
+br.turnInPlace(180, speedPct=30) # slow 180-degree turn
+```
+
+Positive angles turn right; negative angles turn left.
+
+<ParamField path="angle" type="integer" required>
+  How many degrees to turn. Positive values turn right; negative values turn left.
+</ParamField>
+
+<ParamField path="speedPct" type="integer" default="45">
+  Controls how fast the drive base turns. Range: `-100` to `100`, except `0`.
+</ParamField>
+
+<ParamField path="gyro" type="boolean" default="true">
+  Use the gyro for accurate angle tracking. Rarely set to `False`.
+</ParamField>
+
+<ParamField path="waiting" type="boolean" default="true">
+  If `True`, execution blocks until the turn completes. If `False`, the next line runs immediately.
+</ParamField>
+
+<ParamField path="then" type="Stop" default="Stop.BRAKE">
+  What the drive motors do after completing the turn. Accepts `Stop.BRAKE`, `Stop.HOLD`, `Stop.COAST`, or `Stop.NONE`.
+</ParamField>
+
+<ParamField path="accelerationPct" type="integer" default="45">
+  How quickly the drive base accelerates into the turn. Range: `> 0`.
+</ParamField>
+
+---
+
+## `curve`
+
+Drive the drive base in a curve defined by a radius and an arc angle.
+
+**Snippet:** `cur`
+
+```python
+br.curve(radius= 350, angle= 60)   # ↱ curve forward to the right
+br.curve(radius=-350, angle= 60)   # ↰ curve forward to the left
+br.curve(radius= 350, angle=-60)   # ↳ curve backward to the right
+br.curve(radius=-350, angle=-60)   # ↲ curve backward to the left
+```
+
+<ParamField path="radius" type="integer" required>
+  How tight the curve is, in millimetres. Positive values curve forward; negative values curve in reverse.
+</ParamField>
+
+<ParamField path="angle" type="integer" required>
+  Number of degrees to travel along the curve. Positive values curve to the right; negative values curve to the left.
+</ParamField>
+
+<ParamField path="speedPct" type="integer" default="80">
+  How fast to drive along the curve. Range: `> 0`.
+</ParamField>
+
+<ParamField path="then" type="Stop" default="Stop.BRAKE">
+  What the drive motors do after completing the curve. Accepts `Stop.BRAKE`, `Stop.HOLD`, `Stop.COAST`, or `Stop.NONE`.
+</ParamField>
+
+<ParamField path="waiting" type="boolean" default="true">
+  If `True`, execution blocks until the curve completes. If `False`, the next line runs immediately.
+</ParamField>
+
+<ParamField path="gyro" type="boolean" default="true">
+  Use the gyro during the curve. Defaults to `True`.
+</ParamField>
+
+<ParamField path="accelerationPct" type="integer" default="45">
+  How quickly the drive base accelerates. Range: `> 0`.
+</ParamField>
+
+---
+
+## `driveArcDist`
+
+Drive the drive base along an arc for a specified distance rather than a specified angle.
+
+**Snippet:** `dad`
+
+```python
+br.driveArcDist(radius=350,  dist=-60)   # ↰ curve forward to the left
+br.driveArcDist(radius=350,  dist= 60)   # ↱ curve forward to the right
+br.driveArcDist(radius=-350, dist=-60)   # ↲ curve backward to the left
+br.driveArcDist(radius=-350, dist= 60)   # ↳ curve backward to the right
+```
+
+<ParamField path="radius" type="integer" required>
+  Radius of the arc in millimetres. Positive values produce a forward arc; negative values produce a backward arc.
+</ParamField>
+
+<ParamField path="dist" type="integer" required>
+  Distance to travel along the arc in millimetres.
+</ParamField>
+
+<ParamField path="speedPct" type="integer" default="80">
+  Controls how fast the motors move. Range: `-100` to `100`, except `0`.
+</ParamField>
+
+<ParamField path="accelerationPct" type="integer" default="7">
+  How quickly the drive base accelerates. Range: `> 0`.
+</ParamField>
+
+<ParamField path="gyro" type="boolean" default="true">
+  Use the gyro. Set to `False` when wall-following.
+</ParamField>
+
+<ParamField path="then" type="Stop" default="Stop.BRAKE">
+  What the drive motors do after completing the arc. Accepts `Stop.BRAKE`, `Stop.HOLD`, `Stop.COAST`, or `Stop.NONE`.
+</ParamField>
+
+<ParamField path="waiting" type="boolean" default="true">
+  If `True`, execution blocks until the arc completes. If `False`, the next line runs immediately.
+</ParamField>

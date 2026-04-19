@@ -1,0 +1,210 @@
+---
+title: "Writing and registering FLL competition mission runs"
+description: "A step-by-step guide to creating, implementing, and registering mission run files using the BaseRobot template in your FLL competition program."
+---
+
+Each FLL mission is a separate Python file built around a single `run(br: BaseRobot)` function. This page walks you through creating a new mission file from the template, filling in your robot's movement steps, and registering it with `masterProgram.py` so it appears in the run selector on the hub.
+
+## Create a new run file
+
+Start by copying `runTemplate.py` to a new file named after your mission — for example, `run01.py`. The template already contains the correct imports and the `if __name__ == "__main__":` block that lets you test the run in isolation.
+
+```python run01.py
+from BaseRobot import *
+
+# Mission: Collect energy units from the east side of the board
+# Alignment: Place the robot in home position against the left wall,
+#             angled toward the energy unit rack.
+# Initial arm positions: Left arm raised to 90 degrees, right arm down.
+
+def run(br: BaseRobot):
+    # Your mission code goes here, step-by-step
+    # It MUST be indented just like the lines below
+
+    br.driveForMillis(5000)
+
+
+# Leave everything below here and don't type anything below this line
+if __name__ == "__main__":
+    br = BaseRobot()
+    run(br)
+```
+
+<Note>
+  Keep the `if __name__ == "__main__":` block exactly as shown. It lets you run the mission directly from VS Code for testing without launching `masterProgram.py`.
+</Note>
+
+## Add a comment block
+
+Before writing any movement code, add a comment block at the top of the file describing the mission clearly. Include:
+
+- What the mission accomplishes on the field
+- How to align the robot in the home area
+- The required arm and attachment positions before launch
+
+Good comments save your team from having to rebuild this knowledge at each competition match.
+
+## Implement the `run` function
+
+Replace the placeholder `br.driveForMillis(5000)` with your actual mission steps using `BaseRobot` methods. Each line runs sequentially by default — the robot completes each movement before starting the next.
+
+### Full example mission
+
+```python run01.py
+from BaseRobot import *
+
+# Mission: Collect energy units from the east side of the board
+# Alignment: Place the robot flush against the left wall in the home area,
+#             with the front edge on the launch line.
+# Initial arm positions: Left arm at 0 degrees (down), right arm at 0 degrees.
+
+def run(br: BaseRobot):
+    # Drive forward to the energy unit rack
+    br.driveForDistance(distance=300, speedPct=80)
+
+    # Turn right to face the rack squarely
+    br.turnInPlace(angle=45, speedPct=45)
+
+    # Square up against the wall before the precise approach
+    br.driveForDistance(distance=100, wallsquare=True)
+
+    # Deploy the left arm to push the energy units into the target area
+    br.moveLeftAttachmentMotorForDegrees(degrees=180, speedPct=90)
+
+    # Retract the arm while simultaneously driving backward
+    br.moveLeftAttachmentMotorForDegrees(degrees=-180, waiting=False)
+    br.driveForDistance(distance=-200)
+
+    # Return to home with a curve
+    br.curve(radius=-350, angle=60)
+    br.driveForDistance(distance=400, speedPct=80)
+
+
+if __name__ == "__main__":
+    br = BaseRobot()
+    run(br)
+```
+
+### Key methods reference
+
+<AccordionGroup>
+  <Accordion title="driveForDistance — drive a precise distance in mm">
+    ```python
+    br.driveForDistance(distance=300, speedPct=80)
+    br.driveForDistance(distance=-100, wallsquare=True)
+    ```
+    - `distance`: millimeters to travel; positive = forward, negative = backward
+    - `speedPct`: 1–100, defaults to 80
+    - `gyro`: set to `False` when wall-following
+    - `wallsquare`: briefly reverses first to remove motor slack and square against a wall
+  </Accordion>
+
+  <Accordion title="turnInPlace — rotate on the spot">
+    ```python
+    br.turnInPlace(angle=90)   # turn 90° right
+    br.turnInPlace(angle=-45)  # turn 45° left
+    br.turnInPlace(angle=180, speedPct=30)  # slow half-turn
+    ```
+    - `angle`: degrees to rotate; positive = right, negative = left
+    - `speedPct`: 1–100, defaults to 45
+  </Accordion>
+
+  <Accordion title="curve and driveArcDist — arc movements">
+    ```python
+    br.curve(radius=350, angle=60)   # arc forward to the right
+    br.curve(radius=-350, angle=60)  # arc forward to the left
+    br.driveArcDist(radius=350, dist=60)
+    ```
+    - `radius`: arc radius in mm; sign controls curve direction
+    - `angle` / `dist`: how far to travel along the arc
+  </Accordion>
+
+  <Accordion title="Attachment motor methods">
+    ```python
+    # Move by degrees
+    br.moveLeftAttachmentMotorForDegrees(degrees=180, speedPct=90)
+    br.moveRightAttachmentMotorForDegrees(degrees=-90)
+
+    # Move for a duration
+    br.moveLeftAttachmentMotorForMillis(millis=500, speedPct=50)
+
+    # Move until stalled (good for pushing against a hard stop)
+    br.moveLeftAttachmentMotorUntilStalled(speedPct=50, stallPct=75)
+    ```
+  </Accordion>
+
+  <Accordion title="Wait and button methods">
+    ```python
+    br.waitForMillis(1000)        # pause for 1 second
+    br.waitForForwardButton()     # pause until the LEFT button is pressed
+    br.waitForBackButton()        # pause until the RIGHT button is pressed
+    ```
+  </Accordion>
+</AccordionGroup>
+
+## Tips for reliable missions
+
+<Tip>
+  **Test runs individually.** Open `run01.py` directly in VS Code and deploy it with the "Run on my robot" task. This is much faster than running through `masterProgram.py` during development.
+</Tip>
+
+<Tip>
+  **Start two motors at once.** Pass `waiting=False` to the first motor call so it starts without blocking the next line:
+
+  ```python
+  br.moveLeftAttachmentMotorForDegrees(degrees=-180, waiting=False)
+  br.driveForDistance(distance=-200)
+  ```
+</Tip>
+
+<Tip>
+  **Use `wallsquare=True` for consistent positioning.** When the robot needs to be pushed flush against a wall before a precise movement, `wallsquare=True` briefly reverses to remove motor slack, then drives forward:
+
+  ```python
+  br.driveForDistance(distance=150, wallsquare=True)
+  ```
+</Tip>
+
+<Tip>
+  **Use `waitForForwardButton()` inside a run** to pause mid-mission so a team member can manually interact with a field element before the robot continues:
+
+  ```python
+  br.driveForDistance(distance=200)
+  br.waitForForwardButton()   # press LEFT button to continue
+  br.driveForDistance(distance=100)
+  ```
+</Tip>
+
+## Register the run in masterProgram.py
+
+Once your run is working, add it to `masterProgram.py` so it is selectable on the hub during a competition match.
+
+<Steps>
+  <Step title="Import the run module">
+    Add an import at the top of `masterProgram.py`, alongside the existing imports:
+
+    ```python masterProgram.py
+    from BaseRobot import *
+    from utils import RescaleBatteryVoltage
+    from pybricks.tools import StopWatch, wait
+
+    import runTemplate
+    import run01
+    ```
+  </Step>
+
+  <Step title="Add it to the runs list">
+    Add the module to the `runs` list and a display number to `runNames`. The hub shows `runNames[runNumber]` on its matrix display so your driver knows which run is selected.
+
+    ```python masterProgram.py
+    runs = [runTemplate, run01]
+    runNames = [10, 1]
+    ```
+
+    The values in `runNames` are arbitrary — use whatever number your team associates with that mission.
+  </Step>
+</Steps>
+
+<Note>
+  `masterProgram.py` calls `runs[runNumber]()` — it invokes the imported module object directly. Each run module's `run(br)` function is not called this way from the master program; the module-level execution via `runs[runNumber]()` is the pattern used. Follow the `runTemplate.py` structure exactly to stay compatible.
+</Note>

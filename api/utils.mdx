@@ -1,0 +1,114 @@
+---
+title: "Hardware configuration constants and module objects"
+description: "Reference for the hardware singletons and tuned motor constants in utils.py that every BaseRobot method and rescale function depends on."
+---
+
+`utils.py` is the single source of truth for all hardware configuration in the FLL Robot Code Template. It creates the module-level motor, sensor, and hub objects that `BaseRobot` imports, and defines the geometry constants and operating limits that the rescale functions use to translate percentage inputs into safe physical motor units. You only need to change two things when adapting this file to a new robot build: the port assignments and, if you swapped tire sizes, `TIRE_DIAMETER`.
+
+## Hardware objects
+
+These singletons are created once at import time and shared across the entire codebase via `from utils import *`.
+
+| Object | Type | Port | Description |
+|---|---|---|---|
+| `HUB` | `PrimeHub` | — | Main Spike Prime hub |
+| `LEFT_DRIVE_MOTOR` | `Motor` | `Port.E` | Left drive wheel motor |
+| `RIGHT_DRIVE_MOTOR` | `Motor` | `Port.F` | Right drive wheel motor |
+| `LEFT_ATTACHMENT_MOTOR` | `Motor` | `Port.C` | Left attachment motor |
+| `RIGHT_ATTACHMENT_MOTOR` | `Motor` | `Port.D` | Right attachment motor |
+| `LEFT_COLOR_SENSOR` | `ColorSensor` | `Port.A` | Left color sensor |
+| `RIGHT_COLOR_SENSOR` | `ColorSensor` | `Port.B` | Right color sensor |
+
+## Robot geometry constants
+
+These two constants describe the physical dimensions of your robot. `DriveBase` uses them to convert straight distances (mm) and turn angles (degrees) into the correct wheel rotations.
+
+| Constant | Value | Unit | Description |
+|---|---|---|---|
+| `TIRE_DIAMETER` | `56` | mm | Outer diameter of the drive wheels |
+| `AXLE_TRACK` | `103` | mm | Center-to-center distance between the two drive wheels |
+
+## DriveBase limits
+
+These constants define the operating envelope for the `DriveBase`. They are used exclusively by the `Rescale*` functions and should never be passed directly to Pybricks methods.
+
+`DB_MAX_SPEED_MMSEC` is the only value that changes with tire size — all other limits were determined by testing and apply equally to 56 mm and 88 mm wheels.
+
+| Constant | 56 mm value | 88 mm value | Unit | Notes |
+|---|---|---|---|---|
+| `DB_MAX_SPEED_MMSEC` | `488` | `768` | mm/sec | Set automatically from `TIRE_DIAMETER` |
+| `DB_MAX_ACCEL_MMSEC2` | `9775` | `9775` | mm/sec² | Anything above ~800 causes wheel slip on the field |
+| `DB_MAX_TURN_RATE_DEGSEC` | `180` | `180` | deg/sec | Best turn speed found by testing |
+| `DB_MAX_TURN_ACCEL_DEGSEC2` | `360` | `360` | deg/sec² | Best turn acceleration found by testing |
+| `DB_MIN_SPEED_MMSEC` | `30` | `30` | mm/sec | Below this the drivebase is erratic |
+| `DB_MIN_ACCEL_MMSEC2` | `5` | `5` | mm/sec² | Lowest usable acceleration |
+| `DB_MIN_TURN_RATE_DEGSEC` | `20` | `20` | deg/sec | — |
+| `DB_MIN_TURN_ACCEL_DEGSEC2` | `10` | `10` | deg/sec² | — |
+
+## Attachment motor limits
+
+These constants bound the operating range of the medium motors used for attachments. They feed `RescaleMedMotSpeed`, `RescaleMedMotTorque`, and `RescaleMedMotDutyLimit`.
+
+| Constant | Value | Unit | Description |
+|---|---|---|---|
+| `MED_MOT_MAX_SPEED_DEGSEC` | `1000` | deg/sec | Maximum safe attachment motor speed |
+| `MED_MOT_MIN_SPEED_DEGSEC` | `100` | deg/sec | Minimum reliable speed |
+| `MED_MOT_MAX_TORQUE` | `195` | mNm | Maximum torque (milli-newton-meters) |
+| `MED_MOT_MIN_TORQUE` | `50` | mNm | Minimum torque for stall detection |
+
+## Configuration section
+
+This is the full configuration block from `utils.py`. It is the only part of the file you should ever need to edit.
+
+```python
+# Hub, Motors, and Sensors
+HUB = PrimeHub()
+
+LEFT_DRIVE_MOTOR = Motor(Port.E)
+RIGHT_DRIVE_MOTOR = Motor(Port.F)
+
+LEFT_ATTACHMENT_MOTOR = Motor(Port.C)
+RIGHT_ATTACHMENT_MOTOR = Motor(Port.D)
+
+LEFT_COLOR_SENSOR = ColorSensor(Port.A)
+RIGHT_COLOR_SENSOR = ColorSensor(Port.B)
+
+# Robot Settings
+TIRE_DIAMETER: int = 56  # mm
+AXLE_TRACK: int = 103  # distance between the wheels, mm
+
+# Drivebase parameters. None of these should ever be changed by users
+if TIRE_DIAMETER == 56:
+    DB_MAX_SPEED_MMSEC: int = 488
+if TIRE_DIAMETER == 88:
+    DB_MAX_SPEED_MMSEC: int = 768
+
+# Straight Acceleration constants
+# Anything above 800 mm/sec^2 causes wheel slippage, regardless of the
+# tire size. The mass of the 56 and 88mm robots is about the same, so the
+# force to maintain that acceleration is the same
+# For 56mm, the maximum that can be set in the settings() command is 9775.
+# For 88mm, the maximum that can be set in the settings() command is 15360.
+DB_MAX_ACCEL_MMSEC2: int = 9775
+
+# For turn rates, the best speed and acceleration was determined by testing
+# It did not matter if it was on 56mm or 88mm tires, the values were the
+# same for both. 180 deg/sec for speed and 360 deg/sec^2 for acceleration
+DB_MAX_TURN_RATE_DEGSEC: int = 180
+DB_MAX_TURN_ACCEL_DEGSEC2: int = 360
+
+DB_MIN_SPEED_MMSEC: int = 30
+DB_MIN_ACCEL_MMSEC2: int = 5
+DB_MIN_TURN_RATE_DEGSEC: int = 20
+DB_MIN_TURN_ACCEL_DEGSEC2: int = 10
+
+# Medium Motor usable parameters
+MED_MOT_MAX_SPEED_DEGSEC: int = 1000
+MED_MOT_MIN_SPEED_DEGSEC: int = 100
+MED_MOT_MAX_TORQUE: int = 195  # milli-newton-meters
+MED_MOT_MIN_TORQUE: int = 50   # milli-newton-meters
+```
+
+<Note>
+  Only change `TIRE_DIAMETER`, `AXLE_TRACK`, and the port assignments (e.g. `Port.E`, `Port.F`). All other constants are either derived automatically from `TIRE_DIAMETER` or were established through field testing. Changing them will likely degrade robot performance.
+</Note>

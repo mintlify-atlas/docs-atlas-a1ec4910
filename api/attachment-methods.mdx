@@ -1,0 +1,168 @@
+---
+title: 'Attachment methods — BaseRobot motor control reference'
+description: 'Full parameter reference for the six BaseRobot attachment motor methods: move by degrees, by time, or until stalled, for left and right motors.'
+---
+
+`BaseRobot` exposes six methods for controlling the two medium-sized attachment motors. The left motor is on Port C and the right motor is on Port D. Each motor can be driven for a precise number of degrees, for a fixed duration in milliseconds, or continuously until it stalls under load. All speed and torque arguments use percentage values that are rescaled internally to degrees/second and milli-newton-metres respectively.
+
+## The `waiting` parameter
+
+The `waiting` parameter appears in the degree- and time-based attachment methods. When set to `True` (the default), the program waits on that line until the motor finishes before moving to the next instruction. When set to `False`, the motor starts moving and execution continues immediately — useful for running a drive movement and an attachment at the same time.
+
+```python
+# Run both concurrently: start the attachment and then drive
+br.moveLeftAttachmentMotorForDegrees(degrees=180, waiting=False)
+br.driveForDistance(distance=200)
+```
+
+---
+
+## `moveLeftAttachmentMotorForDegrees`
+
+Move the left attachment motor by a set number of degrees.
+
+**Snippet:** `lmd`
+
+```python
+br.moveLeftAttachmentMotorForDegrees(degrees=50, speedPct=50)
+br.moveLeftAttachmentMotorForDegrees(degrees=50, waiting=False)
+```
+
+<ParamField path="degrees" type="integer" required>
+  How far the left attachment motor turns, in degrees. Positive values move the motor in the positive (right) direction; negative values move it in the negative (left) direction. Must not be `0`.
+</ParamField>
+
+<ParamField path="speedPct" type="integer" default="90">
+  Controls how fast the motor moves. Range: `> 0`.
+</ParamField>
+
+<ParamField path="waiting" type="boolean" default="true">
+  If `True`, execution blocks until the motor reaches the target angle. If `False`, the next line of code runs immediately while the motor is still moving.
+</ParamField>
+
+---
+
+## `moveLeftAttachmentMotorForMillis`
+
+Move the left attachment motor for a fixed duration in milliseconds.
+
+**Snippet:** `lmm`
+
+```python
+br.moveLeftAttachmentMotorForMillis(millis=500, speedPct=50)
+br.moveLeftAttachmentMotorForMillis(millis=500, waiting=False)
+```
+
+<ParamField path="millis" type="integer" required>
+  How many milliseconds the left attachment motor runs. Must be `> 0`. For example, `5000` is 5 seconds.
+</ParamField>
+
+<ParamField path="speedPct" type="integer" default="90">
+  Controls how fast the motor moves. Range: `-100` to `100`, except `0`. Positive values move the motor in the positive direction; negative values move it in the negative direction.
+</ParamField>
+
+<ParamField path="waiting" type="boolean" default="true">
+  If `True`, execution blocks until the timer expires. If `False`, the next line runs immediately.
+</ParamField>
+
+---
+
+## `moveLeftAttachmentMotorUntilStalled`
+
+Run the left attachment motor continuously until it stalls under load, then hold position.
+
+**Snippet:** `lams`
+
+```python
+br.moveLeftAttachmentMotorUntilStalled(speedPct=50, stallPct=75)
+```
+
+The method starts the motor at the requested speed, then polls `load()` every 25 ms. When the measured torque reaches or exceeds the rescaled `stallPct` threshold, the motor is commanded to hold its current position. This is useful for pushing an attachment mechanism against a hard stop to guarantee a known position.
+
+<ParamField path="speedPct" type="integer" default="90">
+  Controls how fast the motor moves. Range: `-100` to `100`, except `0`. Positive values move the motor in the positive direction; negative values move it in the negative direction.
+</ParamField>
+
+<ParamField path="stallPct" type="integer" default="50">
+  How much torque (as a percentage of the motor's maximum) triggers the stall detection. Range: `1` to `100`. Lower values stop the motor with less force; higher values require more resistance before stopping.
+</ParamField>
+
+<Note>
+  `moveLeftAttachmentMotorUntilStalled` always blocks until the stall is detected. There is no `waiting` parameter.
+</Note>
+
+---
+
+## `moveRightAttachmentMotorForDegrees`
+
+Move the right attachment motor by a set number of degrees.
+
+**Snippet:** `rmd`
+
+```python
+br.moveRightAttachmentMotorForDegrees(degrees=50, speedPct=50)
+br.moveRightAttachmentMotorForDegrees(degrees=50, waiting=False)
+```
+
+<ParamField path="degrees" type="integer" required>
+  How far the right attachment motor turns, in degrees. Positive values move the motor in the positive (right) direction; negative values move it in the negative (left) direction. Must not be `0`.
+</ParamField>
+
+<ParamField path="speedPct" type="integer" default="90">
+  Controls how fast the motor moves. Range: `> 0`.
+</ParamField>
+
+<ParamField path="waiting" type="boolean" default="true">
+  If `True`, execution blocks until the motor reaches the target angle. If `False`, the next line runs immediately.
+</ParamField>
+
+---
+
+## `moveRightAttachmentMotorForMillis`
+
+Move the right attachment motor for a fixed duration in milliseconds.
+
+**Snippet:** `rmm`
+
+```python
+br.moveRightAttachmentMotorForMillis(millis=500, speedPct=50)
+br.moveRightAttachmentMotorForMillis(millis=500, waiting=False)
+```
+
+<ParamField path="millis" type="integer" required>
+  How many milliseconds the right attachment motor runs. Must be `> 0`. For example, `5000` is 5 seconds.
+</ParamField>
+
+<ParamField path="speedPct" type="integer" default="90">
+  Controls how fast the motor moves. Range: `-100` to `100`, except `0`. Positive values move the motor in the positive direction; negative values move it in the negative direction.
+</ParamField>
+
+<ParamField path="waiting" type="boolean" default="true">
+  If `True`, execution blocks until the timer expires. If `False`, the next line runs immediately.
+</ParamField>
+
+---
+
+## `moveRightAttachmentMotorUntilStalled`
+
+Run the right attachment motor continuously until it stalls under load, then hold position.
+
+**Snippet:** `rams`
+
+```python
+br.moveRightAttachmentMotorUntilStalled(speedPct=50, stallPct=75)
+```
+
+The method starts the motor at the requested speed, then polls `load()` every 25 ms. When the measured torque reaches or exceeds the rescaled `stallPct` threshold, the motor is commanded to hold its current position.
+
+<ParamField path="speedPct" type="integer" default="90">
+  Controls how fast the motor moves. Range: `-100` to `100`, except `0`. Positive values move the motor in the positive direction; negative values move it in the negative direction.
+</ParamField>
+
+<ParamField path="stallPct" type="integer" default="50">
+  How much torque (as a percentage of the motor's maximum) triggers the stall detection. Range: `1` to `100`. Lower values stop the motor with less force; higher values require more resistance before stopping.
+</ParamField>
+
+<Note>
+  `moveRightAttachmentMotorUntilStalled` always blocks until the stall is detected. There is no `waiting` parameter.
+</Note>

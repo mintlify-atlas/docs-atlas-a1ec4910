@@ -1,0 +1,221 @@
+---
+title: "Calibrating your FLL robot for consistent performance"
+description: "How to tune tire diameter, axle track, drive speeds, attachment motors, and color sensor HSV values to score reliably across competition match tables."
+---
+
+Calibration is what separates a robot that works on your practice table from one that scores reliably on every match table at the tournament. Small physical differences between tables — surface texture, lighting, and battery charge — compound across a six-minute match. This page covers every tunable value in the template and explains how to adjust each one for your specific robot and competition environment.
+
+## Why calibration matters
+
+FLL competition tables are nominally identical but in practice vary slightly. The gyro sensor, color sensor, and drive motors all behave differently at different battery levels, on different surface coatings, and under different ambient lighting. Calibrating your robot before each event — and verifying the calibration between matches — keeps your scores consistent.
+
+## Hardware measurements
+
+The most fundamental values are physical measurements of your drive base. They live in `utils.py` and feed directly into the `DriveBase` constructor:
+
+```python utils.py
+TIRE_DIAMETER: int = 56   # mm — 88 for larger tires
+AXLE_TRACK: int = 103     # distance between the wheel contact points, mm
+```
+
+### Measuring tire diameter
+
+LEGO Spike Prime comes with two common wheel sizes:
+
+| Wheel | Diameter |
+|-------|----------|
+| Standard (medium) | 56 mm |
+| Large (hub cap) | 88 mm |
+
+The template already computes the correct max speed constant based on whichever diameter you set:
+
+```python utils.py
+if TIRE_DIAMETER == 56:
+    DB_MAX_SPEED_MMSEC: int = 488
+if TIRE_DIAMETER == 88:
+    DB_MAX_SPEED_MMSEC: int = 768
+```
+
+<Note>
+  If you switch wheel sizes, update `TIRE_DIAMETER` in `utils.py`. Everything else recalculates automatically.
+</Note>
+
+### Measuring axle track
+
+Axle track is the distance in millimeters between the two points where the wheels contact the ground. Measure it with a ruler or calipers. The default value of `103` is a common starting point but your build may differ. An incorrect axle track causes `turnInPlace` to over- or under-rotate.
+
+**To verify axle track:**
+1. Place the robot on the field mat.
+2. Command a `turnInPlace(angle=360)` and check whether it returns to exactly its starting heading.
+3. Increase `AXLE_TRACK` if the robot over-rotates; decrease it if it under-rotates.
+
+## Drive base speed and acceleration
+
+All speed and acceleration values in `BaseRobot.py` are expressed as percentages and rescaled by the `Rescale*` functions in `utils.py`. You tune everything through these four constants at the top of `BaseRobot.py`:
+
+```python BaseRobot.py
+DEFAULT_BIG_MOT_SPEED_PCT = 80   # straight driving speed, 1–100%
+DEFAULT_BIG_MOT_ACCEL_PCT = 7    # straight acceleration, 1–100%
+DEFAULT_TURN_SPEED_PCT = 45      # turning speed, 1–100%
+DEFAULT_TURN_ACCEL_PCT = 45      # turning acceleration, 1–100%
+```
+
+### Straight driving
+
+`DEFAULT_BIG_MOT_SPEED_PCT` (default 80%) controls how fast `driveForDistance` moves. Higher values cover distance faster but reduce the gyro's ability to self-correct. For precise missions, lower values around 50–60% improve accuracy.
+
+`DEFAULT_BIG_MOT_ACCEL_PCT` (default 7%) is intentionally low. The rescaling maps 7% to approximately 680 mm/s², which is just under the wheel-slip threshold of 800 mm/s². Raising this value risks wheel slip on mat surfaces and throws off distance measurements.
+
+<Warning>
+  Acceleration above 800 mm/s² causes wheel slip regardless of tire size, because the robot mass is similar for both 56 mm and 88 mm configurations. Do not raise `DEFAULT_BIG_MOT_ACCEL_PCT` above ~8% unless you have verified no slip on your specific surface.
+</Warning>
+
+### Turning
+
+`DEFAULT_TURN_SPEED_PCT` (default 45%) maps to approximately 82 deg/s. Slower turns are more accurate with the gyro. For 180° turns where precision matters, consider passing a lower `speedPct` directly in the mission:
+
+```python
+br.turnInPlace(angle=180, speedPct=30)
+```
+
+`DEFAULT_TURN_ACCEL_PCT` (default 45%) is applied to both the turn rate and ramp-up. The template's tested maximum is 180 deg/s for speed and 360 deg/s² for acceleration — both apply equally to 56 mm and 88 mm configurations.
+
+## Attachment motor calibration
+
+Attachment (medium) motors use their own constants:
+
+```python BaseRobot.py
+DEFAULT_MED_MOT_SPEED_PCT = 90   # attachment motor speed, 1–100%
+DEFAULT_MED_MOT_ACCEL_PCT = 80   # attachment motor acceleration, 1–100%
+DEFAULT_STALL_PCT = 50           # stall detection torque threshold, 1–100%
+```
+
+`DEFAULT_MED_MOT_SPEED_PCT` at 90% maps to 910 deg/s, which is close to the medium motor's usable maximum of 1000 deg/s. Reduce this if an attachment is fragile or needs gentle deployment.
+
+`DEFAULT_STALL_PCT` (50%) sets the torque threshold for `moveLeftAttachmentMotorUntilStalled` and `moveRightAttachmentMotorUntilStalled`. A lower value stops sooner (less force); a higher value pushes harder before stopping. Tune it for each attachment that uses stall-based termination:
+
+```python
+# Stops at medium torque — good for delicate mechanisms
+br.moveLeftAttachmentMotorUntilStalled(speedPct=50, stallPct=50)
+
+# Stops only at high torque — good for hard stops against a wall
+br.moveLeftAttachmentMotorUntilStalled(speedPct=50, stallPct=75)
+```
+
+## Color sensor calibration
+
+The color sensor HSV values in `BaseRobot.__init__` are calibrated for your specific sensor and competition lighting. The default values were found by testing with the `colorTest.py` utility:
+
+```python BaseRobot.py
+# WHITE default: h=0, s=0, v=100
+Color.SENSOR_WHITE = Color(h=0, s=0, v=100)
+
+# RED default: h=0, s=100, v=100
+Color.SENSOR_RED = Color(h=353, s=82, v=92)
+
+# YELLOW default: h=60, s=100, v=100
+Color.SENSOR_YELLOW = Color(h=60, s=60, v=100)
+
+# GREEN default: h=120, s=100, v=100
+Color.SENSOR_GREEN = Color(h=156, s=66, v=66)
+
+# BLUE default: h=240, s=100, v=100
+Color.SENSOR_BLUE = Color(h=216, s=84, v=83)
+```
+
+### Using colorTest.py to recalibrate
+
+<Steps>
+  <Step title="Run colorTest.py on the robot">
+    Deploy `colorTest.py` to your robot using the "Run on my robot" VS Code task. Place the color sensor over each field color you plan to detect and record the H, S, V values it prints.
+  </Step>
+
+  <Step title="Update the Color.SENSOR_* values">
+    Replace the H, S, V values in `BaseRobot.__init__` with the values you measured. Only include colors you actually use in missions — every color in `sensorColors` increases detection time slightly.
+
+    ```python BaseRobot.py
+    Color.SENSOR_RED = Color(h=353, s=82, v=92)   # update with your measured values
+    Color.SENSOR_YELLOW = Color(h=60, s=60, v=100)
+    ```
+  </Step>
+
+  <Step title="Update sensorColors">
+    Make sure `sensorColors` lists exactly the colors you use. Remove any you do not detect in missions:
+
+    ```python BaseRobot.py
+    self.sensorColors: list[Color] = [
+        Color.SENSOR_WHITE,
+        Color.SENSOR_RED,
+        Color.SENSOR_YELLOW,
+        Color.SENSOR_GREEN,
+        Color.SENSOR_BLUE,
+        Color.SENSOR_NONE,   # always keep SENSOR_NONE in the list
+    ]
+    ```
+  </Step>
+</Steps>
+
+<Tip>
+  Recalibrate color values at the competition venue under the actual venue lighting before your first match. Gym and convention center lighting can shift hue readings noticeably from your practice space.
+</Tip>
+
+## Gyro usage
+
+The `gyro` parameter on `driveForDistance` and `turnInPlace` defaults to `True`. The gyro makes straight driving and turns more accurate by actively correcting heading drift.
+
+**When to use `gyro=False`:**
+
+- Wall-following movements where you intentionally want the robot to slide along a wall without the gyro fighting the resulting angle
+- Any movement where the robot is pushed by an external force (such as a field element) and you want it to yield rather than correct
+
+```python
+# Wall-following: turn off gyro so the robot conforms to the wall angle
+br.driveForDistance(distance=200, gyro=False)
+
+# Normal precise driving: gyro on (default)
+br.driveForDistance(distance=300)
+```
+
+## The `wallsquare` parameter
+
+`wallsquare=True` on `driveForDistance` causes the robot to briefly drive backward before the forward movement. This removes slack from the drive train gears and pushes the robot flush against whatever wall is behind it, giving you a repeatable starting position for the next movement:
+
+```python
+# Back up slightly, settle against the wall, then drive forward 150mm
+br.driveForDistance(distance=150, wallsquare=True)
+```
+
+The reverse pulse drives at a fixed rescaled speed of `RescaleStraightSpeed(-60)` for 150 ms, then brakes before the main movement begins.
+
+## Battery monitoring
+
+The hub's battery voltage ranges from approximately 7000 mV (low) to 8000 mV (full). `RescaleBatteryVoltage` maps this range to 0–100%:
+
+```python utils.py
+def RescaleBatteryVoltage(volts) -> int:
+    return Rescale(volts, 7000, 8000, 0, 100)
+```
+
+`masterProgram.py` uses this to set the hub status light — green when battery is below 80% of the scale (i.e., not fully charged), red otherwise:
+
+```python masterProgram.py
+if (RescaleBatteryVoltage(br.hub.battery.voltage()) < 80):
+    br.hub.light.on(Color.GREEN)
+else:
+    br.hub.light.on(Color.RED)
+```
+
+<Info>
+  A red hub light means the battery is above 80% on the 7000–8000 mV scale, which is actually good. Green means the battery is getting low and you should charge or swap it before the next match.
+</Info>
+
+The battery voltage is also printed to the console every time `BaseRobot()` is initialized:
+
+```python BaseRobot.py
+v: int = self.hub.battery.voltage()
+vPct: int = RescaleBatteryVoltage(v)
+print(str(v))
+print(f"Battery voltage %: {vPct / 100 :.2%}")
+```
+
+Check the VS Code terminal output after deploying any file to see the current voltage and percentage.

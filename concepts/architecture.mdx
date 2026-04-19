@@ -1,0 +1,156 @@
+---
+title: "How the four-file project architecture is organized"
+description: "Understand how utils.py, BaseRobot.py, runTemplate.py, and masterProgram.py fit together and why the separation makes team collaboration easier."
+---
+
+The FLL Robot Code Template splits robot code across four files, each with a single responsibility. This page explains what each file does, how they import one another, and why the structure makes it easier for multiple team members to work in parallel without stepping on each other.
+
+## The four files
+
+<CardGroup cols={2}>
+  <Card title="utils.py" icon="gear">
+    Hardware constants and unit-conversion functions. Defines every port, physical measurement, and `Rescale*` helper. Nothing else imports anything — this is the foundation.
+  </Card>
+  <Card title="BaseRobot.py" icon="robot">
+    The `BaseRobot` class. Wraps all hardware into friendly, percentage-based methods for driving, turning, attachments, and color sensing. Imports `utils.py`.
+  </Card>
+  <Card title="runTemplate.py" icon="flag">
+    A template (and example) for a single FLL mission run. Contains one `run(br)` function that receives a `BaseRobot` instance. Copy this file for every new mission.
+  </Card>
+  <Card title="masterProgram.py" icon="list">
+    The main program that runs on the hub. Manages the list of registered runs, handles button navigation, executes runs, and monitors battery state.
+  </Card>
+</CardGroup>
+
+## How imports chain
+
+The dependency direction is strictly one-way, so changes in a lower layer never require touching the files above it:
+
+<Steps>
+  <Step title="utils.py — no imports from the template">
+    `utils.py` imports only from Pybricks. It instantiates the physical hardware objects (`HUB`, `LEFT_DRIVE_MOTOR`, etc.) and defines every constant and `Rescale*` function used elsewhere.
+
+    ```python
+    # utils.py
+    from pybricks.hubs import PrimeHub
+    from pybricks.pupdevices import Motor, ColorSensor
+    from pybricks.parameters import Port
+
+    HUB = PrimeHub()
+    LEFT_DRIVE_MOTOR  = Motor(Port.E)
+    RIGHT_DRIVE_MOTOR = Motor(Port.F)
+    LEFT_ATTACHMENT_MOTOR  = Motor(Port.C)
+    RIGHT_ATTACHMENT_MOTOR = Motor(Port.D)
+    LEFT_COLOR_SENSOR  = ColorSensor(Port.A)
+    RIGHT_COLOR_SENSOR = ColorSensor(Port.B)
+    ```
+  </Step>
+  <Step title="BaseRobot.py — imports utils.py">
+    `BaseRobot.py` does `from utils import *` to pull in every hardware object and constant. The `BaseRobot.__init__` method assigns these to instance attributes and configures default speeds, color profiles, and drive base settings.
+
+    ```python
+    # BaseRobot.py
+    from utils import *
+
+    class BaseRobot:
+        def __init__(self):
+            self.hub = HUB
+            self.leftDriveMotor  = LEFT_DRIVE_MOTOR
+            self.rightDriveMotor = RIGHT_DRIVE_MOTOR
+            self.driveBase = DriveBase(
+                self.leftDriveMotor, self.rightDriveMotor,
+                TIRE_DIAMETER, AXLE_TRACK,
+            )
+            # ... attachment motors, color sensors, HSV profiles
+    ```
+  </Step>
+  <Step title="runTemplate.py — imports BaseRobot.py">
+    Each mission file does `from BaseRobot import *` and defines a `run(br: BaseRobot)` function. It never touches hardware directly — everything goes through `br`.
+
+    ```python
+    # runTemplate.py
+    from BaseRobot import *
+
+    def run(br: BaseRobot):
+        br.driveForMillis(5000)
+    ```
+  </Step>
+  <Step title="masterProgram.py — imports both">
+    `masterProgram.py` imports `BaseRobot` (for constructing the robot) and each individual run module. It creates one `BaseRobot` instance shared across all runs.
+
+    ```python
+    # masterProgram.py
+    from BaseRobot import *
+    import runTemplate
+
+    br = BaseRobot()
+    runs = [runTemplate]
+    ```
+  </Step>
+</Steps>
+
+## The hardware layer
+
+`utils.py` maps each physical component to a named constant. If you ever rewire the robot, you change one line in `utils.py` and every method that uses that motor or sensor updates automatically.
+
+| Constant | Port | Purpose |
+|---|---|---|
+| `LEFT_DRIVE_MOTOR` | E | Left drive wheel |
+| `RIGHT_DRIVE_MOTOR` | F | Right drive wheel |
+| `LEFT_ATTACHMENT_MOTOR` | C | Left attachment mechanism |
+| `RIGHT_ATTACHMENT_MOTOR` | D | Right attachment mechanism |
+| `LEFT_COLOR_SENSOR` | A | Left floor color sensor |
+| `RIGHT_COLOR_SENSOR` | B | Right floor color sensor |
+
+Physical measurements are also set in `utils.py`:
+
+```python
+TIRE_DIAMETER: int = 56   # mm — change to 88 for large wheels
+AXLE_TRACK:    int = 103  # mm — distance between drive wheels
+```
+
+## The abstraction layer
+
+`BaseRobot` converts the raw hardware objects into methods with human-friendly, percentage-based parameters. You call `br.driveForDistance(distance=300, speedPct=80)` instead of computing mm/sec values yourself — the `RescaleStraightSpeed` function in `utils.py` does that conversion internally.
+
+This means mission programmers never need to know what `488 mm/sec` means; they just pick a percentage.
+
+## The run management loop
+
+`masterProgram.py` runs a `while True` loop that:
+
+1. Displays the current run number on the hub screen
+2. Listens for LEFT / RIGHT button presses to cycle through registered runs
+3. Executes the selected run when CENTER is pressed
+4. Advances to the next run automatically after each execution
+
+```python
+while True:
+    br.hub.display.number(runNames[runNumber])
+
+    if br.hub.buttons.pressed() == {Button.RIGHT}:
+        changeRun("RIGHT")
+    elif br.hub.buttons.pressed() == {Button.LEFT}:
+        changeRun()
+
+    if br.hub.buttons.pressed() == {Button.CENTER}:
+        runs[runNumber]()
+        changeRun("RIGHT")
+```
+
+## Why this structure helps teams
+
+<CardGroup cols={2}>
+  <Card title="Hardware changes stay in one place" icon="screwdriver-wrench">
+    Rewiring a motor? Edit one line in `utils.py`. No mission file needs to change.
+  </Card>
+  <Card title="Mission files are independent" icon="files">
+    Each team member can own a mission file. Merge conflicts only happen when two people edit the same run — not when one edits `BaseRobot.py` and another edits a mission.
+  </Card>
+  <Card title="Runs can be tested in isolation" icon="flask">
+    The `if __name__ == "__main__"` guard in each run file lets you deploy and test a single mission directly on the hub without running the full master program.
+  </Card>
+  <Card title="BaseRobot evolves independently" icon="arrow-up-right-dots">
+    If you add a new `BaseRobot` method mid-season, all existing mission files automatically gain access to it — no edits required.
+  </Card>
+</CardGroup>

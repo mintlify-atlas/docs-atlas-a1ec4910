@@ -1,0 +1,224 @@
+---
+title: "Deploying programs to your Spike Prime hub over BLE"
+description: "How to configure your robot name, use VS Code tasks to send programs over Bluetooth, and fix common connection errors during FLL competition."
+---
+
+The FLL Robot Code Template uses `pybricksdev` to transfer Python files from your computer to the LEGO Spike Prime hub over Bluetooth Low Energy (BLE). Four pre-configured VS Code tasks cover the most common deployment scenarios — running a single mission file or the full `masterProgram.py`, against your primary robot or an alternate. This page covers setup, task usage, and how to fix common connection problems.
+
+## Prerequisites
+
+Before deploying, confirm the following:
+
+<Steps>
+  <Step title="Install Pybricks firmware on the hub">
+    Your Spike Prime hub must be running Pybricks firmware — the standard LEGO firmware does not support `pybricksdev`. Follow the [Pybricks installation guide](https://pybricks.com/install/spike-prime/) to flash the hub if you have not done so already.
+  </Step>
+
+  <Step title="Power on the hub and enable Bluetooth">
+    Press the hub's center button to power it on. The hub advertises over BLE automatically when running Pybricks firmware — no separate pairing step is needed on your computer.
+  </Step>
+
+  <Step title="Set the robot name in settings.json">
+    Open `.vscode/settings.json` in your workspace and confirm the `fllRobotName` value matches the Bluetooth name of your hub exactly:
+
+    ```json .vscode/settings.json
+    {
+        "fllRobotName": "RobotAlpha"
+    }
+    ```
+
+    The Pybricks hub name is set during firmware installation. If your hub was named something other than `RobotAlpha`, update this value accordingly. The name is case-sensitive.
+  </Step>
+</Steps>
+
+## VS Code tasks
+
+The four deployment tasks are defined in `.vscode/tasks.json`. Trigger any task with **Ctrl+Shift+P** → **Tasks: Run Task**, then select the task by name.
+
+### Run on my robot
+
+Runs whichever file is currently open in the editor on the robot named in `fllRobotName`:
+
+```json .vscode/tasks.json
+{
+    "label": "Run on my robot",
+    "type": "shell",
+    "command": "${workspaceFolder}/.venv/bin/pybricksdev",
+    "windows": {
+        "command": "${workspaceFolder}/.venv/Scripts/pybricksdev.exe"
+    },
+    "args": [
+        "run",
+        "ble",
+        "--name",
+        "${config:fllRobotName}",
+        "${file}"
+    ]
+}
+```
+
+Use this task when developing and testing individual mission run files. Open `run01.py`, then run this task — `pybricksdev` sends only that file to the hub.
+
+### Run master_program.py on my robot
+
+Always sends `masterProgram.py` to the robot named in `fllRobotName`, regardless of which file is open:
+
+```json .vscode/tasks.json
+{
+    "label": "Run master_program.py on my robot",
+    "type": "shell",
+    "command": "${workspaceFolder}/.venv/bin/pybricksdev",
+    "windows": {
+        "command": "${workspaceFolder}/.venv/Scripts/pybricksdev.exe"
+    },
+    "args": [
+        "run",
+        "ble",
+        "--name",
+        "${config:fllRobotName}",
+        "master_program.py"
+    ]
+}
+```
+
+Use this task before a competition match to deploy the full run-selection program to your primary robot.
+
+### Run on alt robot
+
+Prompts you to choose a robot name from a list, then runs the currently open file on that robot:
+
+```json .vscode/tasks.json
+{
+    "label": "Run on alt robot",
+    "type": "shell",
+    "command": "${workspaceFolder}/.venv/bin/pybricksdev",
+    "args": [
+        "run",
+        "ble",
+        "--name",
+        "${input:robotName}",
+        "${file}"
+    ]
+}
+```
+
+The name list is configured in the `inputs` section of `tasks.json`:
+
+```json .vscode/tasks.json
+"inputs": [
+    {
+        "type": "pickString",
+        "id": "robotName",
+        "description": "Which Robot?",
+        "options": [
+            "robot_name"
+        ]
+    }
+]
+```
+
+Replace `"robot_name"` in the `options` array with the Bluetooth names of any additional hubs your team uses (for example, a practice robot and a competition robot).
+
+### Run master_program.py on alt robot
+
+Prompts for a robot name and sends `masterProgram.py` to that robot. Useful when deploying to a backup hub at competition:
+
+```json .vscode/tasks.json
+{
+    "label": "Run master_program.py on alt robot",
+    "type": "shell",
+    "command": "${workspaceFolder}/.venv/bin/pybricksdev",
+    "args": [
+        "run",
+        "ble",
+        "--name",
+        "${input:robotName}",
+        "master_program.py"
+    ]
+}
+```
+
+## The underlying command
+
+Every task runs a variant of the same `pybricksdev` command. Understanding it helps when you need to deploy from a terminal directly:
+
+```bash
+pybricksdev run ble --name RobotAlpha run01.py
+```
+
+| Part | Description |
+|------|-------------|
+| `run` | Transfer and execute a program |
+| `ble` | Connect via Bluetooth Low Energy |
+| `--name RobotAlpha` | Bluetooth advertised name of the target hub |
+| `run01.py` | The Python file to transfer |
+
+On Windows the executable is `pybricksdev.exe` and lives in `.venv/Scripts/` instead of `.venv/bin/`.
+
+<Tabs>
+  <Tab title="macOS / Linux">
+    ```bash
+    .venv/bin/pybricksdev run ble --name RobotAlpha masterProgram.py
+    ```
+  </Tab>
+  <Tab title="Windows">
+    ```bash
+    .venv\Scripts\pybricksdev.exe run ble --name RobotAlpha masterProgram.py
+    ```
+  </Tab>
+</Tabs>
+
+## Common deployment errors
+
+<AccordionGroup>
+  <Accordion title="Hub not found / connection timeout">
+    `pybricksdev` scans for a BLE device with the name you specified and times out if it cannot find one.
+
+    **Check:**
+    - Is the hub powered on? Press the center button.
+    - Does the hub's Bluetooth name exactly match `fllRobotName` in `settings.json` (including capitalization)?
+    - Is another computer or device already connected to the hub? Pybricks BLE only allows one active connection at a time.
+    - Is your computer's Bluetooth turned on?
+  </Accordion>
+
+  <Accordion title="Wrong robot name">
+    The `fllRobotName` setting in `.vscode/settings.json` must exactly match the advertised Bluetooth name of the hub — it is case-sensitive.
+
+    ```json .vscode/settings.json
+    {
+        "fllRobotName": "RobotAlpha"
+    }
+    ```
+
+    If you renamed your hub to `robotAlpha` or `Robot Alpha`, the task will time out. Correct the value and try again.
+  </Accordion>
+
+  <Accordion title="pybricksdev not found">
+    The tasks reference the virtual environment at `.venv/`. If you have not installed dependencies yet, run:
+
+    ```bash
+    pip install -r requirements.txt
+    ```
+
+    Then verify that `.venv/bin/pybricksdev` (or `.venv/Scripts/pybricksdev.exe` on Windows) exists.
+  </Accordion>
+
+  <Accordion title="Program runs but produces unexpected behavior">
+    `pybricksdev` sends all files imported by the main file. If `BaseRobot.py` or `utils.py` has unsaved changes, those changes will not be included. Save all files before deploying.
+
+    Also check the VS Code terminal output for the battery voltage printed by `BaseRobot.__init__`. A voltage below 7200 mV may cause inconsistent motor behavior.
+  </Accordion>
+</AccordionGroup>
+
+## Competition deployment checklist
+
+<Info>
+  Run through this list before each FLL match to avoid preventable deployment failures.
+</Info>
+
+- Hub is powered on and showing the Pybricks boot animation
+- `fllRobotName` in `settings.json` matches the hub name
+- All mission files are saved in VS Code
+- Battery voltage printed in the terminal is above 7500 mV (above ~50% on the rescaled scale)
+- `masterProgram.py` was the last file deployed, not an individual run file
+- Hub display shows the correct starting run number after deployment

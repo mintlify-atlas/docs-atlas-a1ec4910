@@ -1,0 +1,145 @@
+---
+title: "Color sensing with custom HSV color calibration profiles"
+description: "Learn why the template defines its own HSV color profiles, how the 10 built-in profiles are configured, and how detection is wired to both color sensors."
+---
+
+Pybricks ships with a set of built-in color definitions, but they are calibrated for general use — not for the specific LEDs in the LEGO Spike Prime color sensor or the fluorescent lighting common at FLL tournaments. The template works around this by defining custom HSV profiles tuned by testing against real field tiles. This page explains how those profiles are defined, why the `sensorColors` list matters, and how the two-sensor setup is configured.
+
+## Why custom HSV values are needed
+
+The color sensor returns an HSV reading — hue, saturation, and value — for whatever surface it sees. Pybricks matches that reading to a known color by finding the closest entry in a list you provide. If the list contains Pybricks' default color definitions, which were measured under different lighting, a tile that looks clearly green to your eye might register as blue under tournament lights.
+
+By running `colorTest.py` and recording actual HSV readings from your sensor against real field tiles, you capture values that match what the sensor sees in practice, not what the color "should" be in theory.
+
+<Info>
+  Use `colorTest.py` (included in the template repository) to measure HSV readings from your color sensors against each tile color on your practice field. Run it under the same kind of lighting you expect at the tournament.
+</Info>
+
+## The 10 custom color profiles
+
+`BaseRobot.__init__` defines 10 custom colors as attributes on Pybricks' `Color` class. The values below come directly from the source:
+
+```python
+# WHITE default: h=0,s=0,v=100
+Color.SENSOR_WHITE = Color(h=0, s=0, v=100)
+
+# RED default: h=0,s=100,v=100
+Color.SENSOR_RED = Color(h=353, s=82, v=92)
+
+# YELLOW default: h=60,s=100,v=100
+Color.SENSOR_YELLOW = Color(h=60, s=60, v=100)
+
+# GREEN default: h=120,s=100,v=100
+Color.SENSOR_GREEN = Color(h=156, s=66, v=66)
+
+# BLUE default: h=240,s=100,v=100
+Color.SENSOR_BLUE = Color(h=216, s=84, v=83)
+
+# MAGENTA default: h=300,s=100,v=100
+Color.SENSOR_MAGENTA = Color(h=333, s=75, v=78)
+
+# ORANGE default: h=30,s=100,v=100
+Color.SENSOR_ORANGE = Color(h=8, s=75, v=100)
+
+# DARKGRAY default: h=0,s=0,v=50
+Color.SENSOR_DARKGRAY = Color(h=192, s=21, v=64)
+
+# NONE default: h=0,s=0,v=0
+Color.SENSOR_NONE = Color(h=170, s=26, v=15)
+
+# LIME default: h=92,s=57,v=93
+Color.SENSOR_LIME = Color(h=92, s=55, v=93)
+```
+
+Each `Color(h, s, v)` call takes three parameters:
+
+| Parameter | Range | Meaning |
+|---|---|---|
+| `h` (hue) | 0–360° | The color's position on the color wheel. Red ≈ 0/360, yellow ≈ 60, green ≈ 120, blue ≈ 240. |
+| `s` (saturation) | 0–100% | How vivid the color is. 0 = gray, 100 = fully saturated. |
+| `v` (value) | 0–100% | How bright the color is. 0 = black, 100 = full brightness. |
+
+Notice that the calibrated values differ from the Pybricks defaults in the comments. For example, `SENSOR_GREEN` is calibrated to `h=156` rather than the default `h=120`, and its saturation and value are both lower — matching what a green field tile actually looks like to the sensor.
+
+<Note>
+  The `# type: ignore` comments on each color assignment suppress a known type-checking error in the Pybricks library. They are not needed at runtime and do not affect behavior. See the [Pybricks discussion](https://github.com/orgs/pybricks/discussions/2098) for context.
+</Note>
+
+## The sensorColors list
+
+Pybricks matches sensor readings against a list you explicitly provide. The template builds that list from the custom profiles:
+
+```python
+self.sensorColors: list[Color] = [
+    Color.SENSOR_WHITE,
+    Color.SENSOR_RED,
+    Color.SENSOR_YELLOW,
+    Color.SENSOR_GREEN,
+    Color.SENSOR_BLUE,
+    Color.SENSOR_MAGENTA,
+    Color.SENSOR_ORANGE,
+    Color.SENSOR_DARKGRAY,
+    Color.SENSOR_NONE,   # Do not comment this out
+    Color.SENSOR_LIME,
+]
+```
+
+<Warning>
+  Keep `Color.SENSOR_NONE` in the list at all times. If there is no "unknown surface" entry, the sensor will force every reading into the nearest defined color — causing false positives when the robot is over a tile color you did not include.
+</Warning>
+
+**Best practice:** Only include colors you actually use in your missions. The fewer entries in the list, the less ambiguity between similar-looking colors. If your missions never need to detect magenta, remove `Color.SENSOR_MAGENTA` from the list.
+
+## Configuring detection on both sensors
+
+After building `sensorColors`, `BaseRobot.__init__` applies it to both sensors:
+
+```python
+self.leftColorSensor.detectable_colors(self.sensorColors)
+self.rightColorSensor.detectable_colors(self.sensorColors)
+```
+
+Both sensors share the same profile list, so a color detected on the left sensor returns the same `Color` object as on the right. The two sensors are wired to:
+
+| Attribute | Port | Position |
+|---|---|---|
+| `br.leftColorSensor` | A | Left side of the robot, facing down |
+| `br.rightColorSensor` | B | Right side of the robot, facing down |
+
+## Mapping sensor colors to hub light colors
+
+`BaseRobot` also maintains a dictionary that translates your custom sensor colors into the standard Pybricks colors used to control the hub's status light:
+
+```python
+self.myColor2DefaultColorDict: dict[Color, Color] = {
+    Color.SENSOR_GREEN:    Color.GREEN,
+    Color.SENSOR_RED:      Color.RED,
+    Color.SENSOR_YELLOW:   Color.YELLOW,
+    Color.SENSOR_BLUE:     Color.BLUE,
+    Color.SENSOR_MAGENTA:  Color.MAGENTA,
+    Color.SENSOR_WHITE:    Color.WHITE,
+    Color.SENSOR_ORANGE:   Color.ORANGE,
+    Color.SENSOR_DARKGRAY: Color.GRAY,
+    Color.SENSOR_NONE:     Color.NONE,
+    Color.SENSOR_LIME:     Color.CYAN,
+}
+```
+
+When your mission code detects a color, look up the result in `br.myColor2DefaultColorDict` to get the corresponding standard color, then pass that to `br.hub.light.on()` to show a matching indicator on the hub. It does not matter if the dictionary contains entries for colors that are not in `sensorColors` — extra entries are silently ignored.
+
+## Calibration workflow
+
+<Steps>
+  <Step title="Run colorTest.py on your robot">
+    Deploy and run `colorTest.py` with the sensor positioned over each tile color on your practice field. Record the `h`, `s`, and `v` values printed for each tile.
+  </Step>
+  <Step title="Update BaseRobot.__init__ with the measured values">
+    Replace the `Color(h=..., s=..., v=...)` arguments for each `SENSOR_*` profile with the values you measured. Focus on the colors your missions actually need to detect.
+  </Step>
+  <Step title="Trim sensorColors to only what you use">
+    Remove any `SENSOR_*` entries from `self.sensorColors` that your missions do not need. Keep `SENSOR_NONE` regardless.
+  </Step>
+  <Step title="Test under match conditions">
+    Run your missions under the same lighting you expect at the tournament. If a color is misdetected, re-measure that tile and update its profile.
+  </Step>
+</Steps>

@@ -1,0 +1,78 @@
+{
+  "projectType": "framework",
+  "projectName": "FLL Robot Code Template",
+  "projectDescription": "A reusable Pybricks-based Python framework for programming LEGO Spike Prime robots in FIRST LEGO League (FLL) competitions, providing high-level movement, sensor, and mission management abstractions.",
+  "theme": "palm",
+  "primaryColor": "#1E6FFF",
+  "lightColor": null,
+  "darkColor": null,
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Documentation",
+        "groups": [
+          {
+            "group": "Get Started",
+            "pages": ["introduction", "quickstart", "setup"]
+          },
+          {
+            "group": "Core Concepts",
+            "pages": ["concepts/architecture", "concepts/mission-runs", "concepts/color-sensing"]
+          },
+          {
+            "group": "Guides",
+            "pages": ["guides/writing-missions", "guides/calibration", "guides/deploying"]
+          }
+        ]
+      },
+      {
+        "tab": "API Reference",
+        "groups": [
+          {
+            "group": "BaseRobot",
+            "pages": ["api/base-robot", "api/drive-methods", "api/attachment-methods", "api/wait-methods"]
+          },
+          {
+            "group": "Utilities",
+            "pages": ["api/utils", "api/rescale-functions"]
+          }
+        ]
+      }
+    ]
+  },
+  "keyFeatures": [
+    "High-level DriveBase movement methods (drive by distance, time, arc, curve) with gyro support",
+    "Left and right attachment motor control (by degrees, time, or until stalled)",
+    "Dual color sensor support with custom HSV calibration profiles",
+    "Multi-run mission management loop with button navigation on the hub",
+    "Percentage-based speed and acceleration API that maps to physical motor units",
+    "Battery voltage monitoring with hub LED status indicator",
+    "VS Code integration with one-click BLE deployment to LEGO Spike Prime"
+  ],
+  "publicApiSurface": [
+    "BaseRobot.__init__()",
+    "BaseRobot.driveForDistance(distance, speedPct, then, gyro, accelerationPct, wallsquare, waiting)",
+    "BaseRobot.driveForMillis(millis, speedPct, gyro, accelerationPct)",
+    "BaseRobot.turnInPlace(angle, speedPct, gyro, waiting, then, accelerationPct)",
+    "BaseRobot.curve(radius, angle, speedPct, then, waiting, gyro, accelerationPct)",
+    "BaseRobot.driveArcDist(radius, dist, speedPct, accelerationPct, gyro, then, waiting)",
+    "BaseRobot.moveLeftAttachmentMotorForDegrees(degrees, speedPct, waiting)",
+    "BaseRobot.moveLeftAttachmentMotorForMillis(millis, speedPct, waiting)",
+    "BaseRobot.moveLeftAttachmentMotorUntilStalled(speedPct, stallPct)",
+    "BaseRobot.moveRightAttachmentMotorForDegrees(degrees, speedPct, waiting)",
+    "BaseRobot.moveRightAttachmentMotorForMillis(millis, speedPct, waiting)",
+    "BaseRobot.moveRightAttachmentMotorUntilStalled(speedPct, stallPct)",
+    "BaseRobot.waitForMillis(millis)",
+    "BaseRobot.waitForForwardButton()",
+    "BaseRobot.waitForBackButton()",
+    "utils.Rescale(val, in_min, in_max, out_min, out_max)",
+    "utils.RescaleStraightSpeed(speedPct)",
+    "utils.RescaleStraightAccel(accelPct)",
+    "utils.RescaleTurnSpeed(turnSpeedPct)",
+    "utils.RescaleTurnAccel(turnAccelPct)",
+    "utils.RescaleMedMotSpeed(medMotSpeedPct)",
+    "utils.RescaleMedMotTorque(medMotTorquePct)",
+    "utils.RescaleBatteryVoltage(volts)",
+    "runTemplate.run(br: BaseRobot)"
+  ]
+}

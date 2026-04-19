@@ -1,97 +1,57 @@
 ---
-title: "Introduction"
-description: "Welcome to the new home for your documentation"
+title: "FLL Robot Code Template: Pybricks for Spike Prime"
+description: "A Python framework for FIRST LEGO League teams to program LEGO Spike Prime robots using Pybricks — movement, sensors, and mission management included."
 ---
 
-## Setting up
+The FLL Robot Code Template gives FIRST LEGO League teams a structured, reusable Python codebase for programming LEGO Spike Prime robots with Pybricks. Instead of starting from scratch each season, your team inherits a proven `BaseRobot` class with high-level driving, turning, attachment, and color sensing methods — all tuned to work reliably on the FLL competition field.
 
-Get your documentation site up and running in minutes.
-
-<Card
-  title="Start here"
-  icon="rocket"
-  href="/quickstart"
-  horizontal
->
-  Follow our three step quickstart guide.
-</Card>
-
-## Make it yours
-
-Design a docs site that looks great and empowers your users.
-
-<Columns cols={2}>
-  <Card
-    title="Edit locally"
-    icon="pen-to-square"
-    href="/development"
-  >
-    Edit your docs locally and preview them in real time.
+<CardGroup cols={2}>
+  <Card title="Introduction" icon="flag" href="/introduction">
+    Learn what this template provides and how it fits into FLL robot programming.
   </Card>
-  <Card
-    title="Customize your site"
-    icon="palette"
-    href="/essentials/settings"
-  >
-    Customize the design and colors of your site to match your brand.
+  <Card title="Quickstart" icon="rocket" href="/quickstart">
+    Set up your environment, install dependencies, and run your first mission in minutes.
   </Card>
-    <Card
-    title="Set up navigation"
-    icon="map"
-    href="/essentials/navigation"
-  >
-    Organize your docs to help users find what they need and succeed with your product.
+  <Card title="Writing missions" icon="pen-to-square" href="/guides/writing-missions">
+    Step-by-step guide to creating and registering mission run files.
   </Card>
-  <Card
-    title="API documentation"
-    icon="terminal"
-    href="/api-reference/introduction"
-  >
-    Auto-generate API documentation from OpenAPI specifications.
+  <Card title="API Reference" icon="code" href="/api/base-robot">
+    Full reference for all BaseRobot methods, parameters, and return values.
   </Card>
-</Columns>
+</CardGroup>
 
-## Create beautiful pages
+## How it works
 
-Everything you need to create world-class documentation.
+The template organizes your robot code into three layers that work together:
 
-<Columns cols={2}>
-  <Card
-    title="Write with MDX"
-    icon="pen-fancy"
-    href="/essentials/markdown"
-  >
-    Use MDX to style your docs pages.
-  </Card>
-  <Card
-    title="Code samples"
-    icon="code"
-    href="/essentials/code"
-  >
-    Add sample code to demonstrate how to use your product.
-  </Card>
-  <Card
-    title="Images"
-    icon="image"
-    href="/essentials/images"
-  >
-    Display images and other media.
-  </Card>
-  <Card
-    title="Reusable snippets"
-    icon="recycle"
-    href="/essentials/reusable-snippets"
-  >
-    Write once and reuse across your docs.
-  </Card>
-</Columns>
+<Steps>
+  <Step title="Configure hardware in utils.py">
+    Set your port assignments, tire diameter, and axle track once. All methods use these constants automatically.
+  </Step>
+  <Step title="Write mission runs">
+    Copy `runTemplate.py` for each FLL mission. Implement your `run(br)` function using `BaseRobot` methods.
+  </Step>
+  <Step title="Register runs in masterProgram.py">
+    Add your run files to the `runs` list and assign display numbers. The hub's LEFT/RIGHT buttons cycle through runs; CENTER executes them.
+  </Step>
+  <Step title="Deploy over Bluetooth">
+    Use the built-in VS Code task "Run master_program.py on my robot" to send your code to the Spike Prime hub wirelessly.
+  </Step>
+</Steps>
 
-## Need inspiration?
+## Key features
 
-<Card
-  title="See complete examples"
-  icon="stars"
-  href="https://mintlify.com/customers"
->
-  Browse our showcase of exceptional documentation sites.
-</Card>
+<CardGroup cols={2}>
+  <Card title="Percentage-based API" icon="sliders">
+    All speed and acceleration parameters use 1–100% values that automatically map to safe physical motor units — no raw deg/sec math needed.
+  </Card>
+  <Card title="Gyro-assisted driving" icon="compass">
+    Every drive and turn method uses the hub's built-in gyro by default for straight, accurate movement on the field.
+  </Card>
+  <Card title="Dual color sensors" icon="eye">
+    Two color sensors with custom HSV calibration profiles let you detect field tiles reliably under competition lighting.
+  </Card>
+  <Card title="Stall detection" icon="hand">
+    Attachment motors can run until stalled — useful for self-resetting mechanisms without counting exact degrees.
+  </Card>
+</CardGroup>
